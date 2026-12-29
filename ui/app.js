@@ -1165,7 +1165,7 @@ function settingsView() {
               <span class="panel-ico">${icon('monitor')}</span>
               <div>
                 <h2>Source GitHub</h2>
-                <p>RiceHub lit les dossiers <code>window-manager/rice/</code> du dépôt (un <code>rice.json</code> par rice, avec sa capture et ses configs) et les met en cache pour fonctionner hors ligne.</p>
+                <p>RiceHub lit l’index léger <code>rices.json</code> du dépôt (nom, description et URL des captures) et ne télécharge les configurations qu’au moment où tu cliques sur <em>Télécharger</em> ou <em>Appliquer</em>. Le catalogue est mis en cache pour fonctionner hors ligne.</p>
               </div>
             </div>
             <div class="source-card">
@@ -1184,7 +1184,7 @@ function settingsView() {
               <label class="field">
                 <span class="field-label">Dépôt GitHub</span>
                 <input type="text" name="source" value="${esc(settings.source || 'Liamoulee/RiceHub-Data')}" placeholder="Liamoulee/RiceHub-Data" spellcheck="false" autocapitalize="off" autocomplete="off">
-                <span class="field-hint">Format <code>propriétaire/dépôt</code> ou URL GitHub. Le dépôt doit contenir des dossiers <code>&lt;window-manager&gt;/&lt;rice&gt;/rice.json</code> au format RiceHub-Data (ou, au choix, un <code>rices.json</code> ou un README au format historique).</span>
+                <span class="field-hint">Format <code>propriétaire/dépôt</code> ou URL GitHub. Le dépôt doit contenir un index <code>rices.json</code> au format RiceHub-Data (ou, au choix, des dossiers <code>&lt;window-manager&gt;/&lt;rice&gt;/rice.json</code> ou un README au format historique).</span>
               </label>
               <label class="field">
                 <span class="field-label">Jeton GitHub <span class="field-optional">optionnel</span></span>
@@ -1366,7 +1366,7 @@ function detailModalMarkup(rice) {
               ${icon('arrow-up-right')}
             </button>`
           : (!rice.configUrl
-            ? `<div class="inline-note">${icon('info')}<div><p>Ce rice pointe vers un site web et non vers un dépôt de dotfiles téléchargeable. Ouvre la page pour l’installer manuellement.</p></div></div>`
+            ? `<div class="inline-note">${icon('info')}<div><p>Ce rice n’a pas de configurations téléchargeables dans RiceHub-Data. Consulte sa fiche ou sa galerie pour l’installer manuellement.</p></div></div>`
             : '')}
         ${rice.configUrl
           ? `<button class="repo-link" data-action="open-external" data-url="${esc(rice.configUrl)}" title="Ouvrir le dossier de la rice dans RiceHub-Data">

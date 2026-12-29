@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 from ricehub import config
-from ricehub.github import JsonResponse, TextResponse
+from ricehub.github import JsonResponse, NetworkError, TextResponse
 from ricehub.catalog import (
     DATA_FILE,
     FOLDER_FILE,
@@ -84,6 +84,33 @@ SAMPLE_JSON = json.dumps(
                 "desc": "Description Niri.",
                 "repo": "https://codeberg.org/chloe/niri",
                 "screenshot": "https://exemple.test/img/n.webp",
+            },
+        ],
+    },
+    ensure_ascii=False,
+)
+
+
+SAMPLE_LIGHT_JSON = json.dumps(
+    {
+        "version": 1,
+        "rices": [
+            {
+                "id": "hyprland-monoland-a6264913",
+                "wm": "Hyprland",
+                "author": "AdiKsOn",
+                "title": "MonoLand",
+                "description": "Un thème monochrome.",
+                "imageUrl": "https://raw.githubusercontent.com/Liamoulee/RiceHub-Data/HEAD/hyprland/monoland/screenshot.webp",
+                "configUrl": "https://github.com/Liamoulee/RiceHub-Data/tree/HEAD/hyprland/monoland/configs",
+            },
+            {
+                "id": "kde-i-love-catppuccin-00000000",
+                "wm": "KDE",
+                "author": "Jotalea",
+                "title": "I love catppuccin",
+                "description": "Un thème KDE.",
+                "imageUrl": "https://raw.githubusercontent.com/Liamoulee/RiceHub-Data/HEAD/kde/i-love-catppuccin/screenshot.png",
             },
         ],
     },
@@ -196,6 +223,24 @@ class ParseRicesDataTests(unittest.TestCase):
             chloe["id"],
             make_rice_id("Niri", "Chloé", "Doux", "https://codeberg.org/chloe/niri"),
         )
+
+    def test_lightweight_index_without_repo_url(self) -> None:
+        rices = parse_rices_data(SAMPLE_LIGHT_JSON)
+        self.assertEqual(len(rices), 2)
+        first = rices[0]
+        self.assertEqual(first["title"], "MonoLand")
+        self.assertIn("monochrome", first["description"])
+        self.assertEqual(
+            first["imageUrl"],
+            "https://raw.githubusercontent.com/Liamoulee/RiceHub-Data/HEAD/hyprland/monoland/screenshot.webp",
+        )
+        self.assertEqual(
+            first["configUrl"],
+            "https://github.com/Liamoulee/RiceHub-Data/tree/HEAD/hyprland/monoland/configs",
+        )
+        self.assertIsNone(first["repoUrl"])
+        self.assertIsNone(first["repoFullName"])
+        self.assertIsNone(rices[1]["configUrl"])
 
     def test_accepts_bare_list_and_defaults(self) -> None:
         raw = json.dumps([
@@ -598,32 +643,59 @@ class CatalogServiceTests(unittest.TestCase):
         assert cached is not None
         self.assertEqual(len(cached["rices"]), 2)
 
-    def test_fetch_document_prefers_folders_when_cache_is_folder_based(self) -> None:
+    def test_fetch_document_always_prefers_json_index(self) -> None:
         seen: list[str] = []
 
         def fake_file(_client, _src, filename, _entry, _force):
             seen.append(filename)
+            if filename == DATA_FILE:
+                return SAMPLE_LIGHT_JSON, 'W/"idx"', "api", True, []
             raise _FileNotFound(filename)
 
         def fake_folders(_client, _src, _entry, _force):
-            seen.append("folders")
-            return SAMPLE_FOLDER_BUNDLE, 'W/\"tree\"', "api", False, [], FORMAT_FOLDERS, FOLDER_FILE
+            raise AssertionError("les dossiers ne doivent pas être lus quand rices.json existe")
 
         entry = {
             "format": FORMAT_FOLDERS,
             "file": FOLDER_FILE,
             "raw": SAMPLE_FOLDER_BUNDLE,
-            "etag": 'W/\"tree\"',
+            "etag": 'W/"tree"',
             "etag_kind": "api",
         }
         with mock.patch.object(self.service, "_fetch_file", side_effect=fake_file), \
                 mock.patch.object(self.service, "_fetch_folders", side_effect=fake_folders):
-            raw, _etag, _kind, fetched_new, warnings, fmt, filename = self.service._fetch_document(
+            raw, etag, kind, fetched_new, warnings, fmt, filename = self.service._fetch_document(
                 mock.Mock(), parse_source("Liamoulee/RiceHub-Data"), entry, False
             )
-        self.assertEqual(seen, ["folders"])
-        self.assertEqual(raw, SAMPLE_FOLDER_BUNDLE)
-        self.assertEqual((fetched_new, warnings, fmt, filename), (False, [], FORMAT_FOLDERS, FOLDER_FILE))
+        self.assertEqual(seen, [DATA_FILE])
+        self.assertEqual(raw, SAMPLE_LIGHT_JSON)
+        self.assertEqual((etag, kind, fetched_new, warnings, fmt, filename),
+                         ('W/"idx"', "api", True, [], FORMAT_JSON, DATA_FILE))
+
+    def test_refresh_lightweight_index_skips_repo_metadata_calls(self) -> None:
+        def fake_fetch(_client, _src, _entry, _force):
+            return SAMPLE_LIGHT_JSON, 'W/"idx"', "api", True, [], FORMAT_JSON, DATA_FILE
+
+        with mock.patch.object(self.service, "_fetch_document", side_effect=fake_fetch), \
+                mock.patch.object(self.service, "_enrich_meta", side_effect=AssertionError("appel méta inattendu")), \
+                mock.patch.object(self.service, "_fetch_folders", side_effect=AssertionError("appel dossiers inattendu")):
+            result = self.service.refresh("Liamoulee/RiceHub-Data")
+        self.assertEqual(len(result["rices"]), 2)
+        first = result["rices"][0]
+        self.assertEqual(first["title"], "MonoLand")
+        self.assertEqual(first["imageUrl"], "https://raw.githubusercontent.com/Liamoulee/RiceHub-Data/HEAD/hyprland/monoland/screenshot.webp")
+        self.assertEqual(first["configUrl"], "https://github.com/Liamoulee/RiceHub-Data/tree/HEAD/hyprland/monoland/configs")
+        self.assertIsNone(first["repoUrl"])
+        self.assertIsNone(first["stars"])
+        self.assertEqual(result["warnings"], [])
+        cache = json.loads(self.cache_path.read_text(encoding="utf-8"))
+        entry = cache["sources"]["Liamoulee/RiceHub-Data"]
+        self.assertEqual(entry["format"], FORMAT_JSON)
+        self.assertEqual(entry["file"], DATA_FILE)
+        self.assertEqual(entry["raw"], SAMPLE_LIGHT_JSON)
+        cached = self.service.cached("Liamoulee/RiceHub-Data")
+        assert cached is not None
+        self.assertEqual(len(cached["rices"]), 2)
 
     def test_fetch_folders_lists_tree_and_reads_rice_json(self) -> None:
         src = parse_source("Liamoulee/RiceHub-Data")
@@ -689,6 +761,15 @@ class CatalogServiceTests(unittest.TestCase):
         self.assertEqual((fetched_new, fmt, filename), (False, FORMAT_FOLDERS, FOLDER_FILE))
         self.assertEqual(client.get_json.call_args.kwargs.get("etag"), 'W/"tree"')
         client.get_text.assert_not_called()
+
+    def test_fetch_folders_explains_oversized_tree(self) -> None:
+        src = parse_source("Liamoulee/RiceHub-Data")
+        client = mock.Mock()
+        client.get_json.side_effect = NetworkError("La réponse dépasse la taille maximale autorisée.")
+        with self.assertRaises(CatalogError) as ctx:
+            self.service._fetch_folders(client, src, None, True)
+        self.assertIn("trop volumineux", str(ctx.exception))
+        self.assertIn("rices.json", str(ctx.exception))
 
     def test_fetch_document_reports_missing_catalogue(self) -> None:
         def fake_file(_client, _src, filename, _entry, _force):

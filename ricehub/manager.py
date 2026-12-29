@@ -660,8 +660,8 @@ class RiceManager:
         use_config = bool(config_target and config_target.get("subdir"))
         if not use_config and gh is None and clone is None:
             raise ManagerError(
-                "Ce rice pointe vers un site web et non vers un dépôt de dotfiles téléchargeable. "
-                "Ouvre-le pour installer le thème manuellement."
+                "Ce rice n'a pas de configurations téléchargeables dans RiceHub-Data. "
+                "Ouvre sa fiche ou sa galerie pour l'installer manuellement."
             )
 
         config.ensure_dirs()

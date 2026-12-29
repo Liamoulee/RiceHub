@@ -343,7 +343,7 @@ class ApplyRestoreTests(ManagerTestCase):
             with self.subTest(url=url):
                 with self.assertRaises(ManagerError) as ctx:
                     manager.download(rice)
-                self.assertIn("site web", str(ctx.exception))
+                self.assertIn("configurations téléchargeables", str(ctx.exception))
 
 
 class ConfigDownloadTests(ManagerTestCase):

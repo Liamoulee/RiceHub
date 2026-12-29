@@ -3,16 +3,21 @@
 The preferred layout (used by ``Liamoulee/RiceHub-Data``) stores every rice in
 its own folder, grouped by window manager::
 
-    <wm>/<rice>/rice.json      metadata + relative "image" / "configs"
+    rices.json                 lightweight index (one request on startup)
+    <wm>/<rice>/rice.json      detailed metadata (source of truth)
     <wm>/<rice>/screenshot.webp
     <wm>/<rice>/configs/...    mirrored dotfiles
 
-The repository is discovered through a single GitHub tree request and each
-``rice.json`` is read from raw.githubusercontent.com. For compatibility, a
-root ``rices.json`` file (single JSON catalogue) and a README.md with the
-historical ``<!-- RICES:START -->`` / ``<!-- RICES:END -->`` block are still
-accepted when no folder catalogue exists. No catalogue data is hardcoded in
-the app: every entry comes from GitHub and is cached locally for offline use.
+On startup/refresh RiceHub fetches only the root ``rices.json`` index, whose
+entries carry the name, description, screenshot URL (``imageUrl``) and the
+configs folder URL (``configUrl``). Dotfiles are downloaded only when the user
+downloads or applies a rice (targeted sparse Git checkout).
+
+When no ``rices.json`` exists, the app falls back to discovering the folders
+through the GitHub tree API and reading each ``*/rice.json``; a README.md with
+the historical ``<!-- RICES:START -->`` / ``<!-- RICES:END -->`` block is still
+accepted as a last resort. No catalogue data is hardcoded in the app: every
+entry comes from GitHub and is cached locally for offline use.
 """
 
 from __future__ import annotations
@@ -755,6 +760,11 @@ class CatalogService:
             # fallback (raw.githubusercontent.com) have a chance.
             raise _FileNotFound(FOLDER_FILE) from exc
         except NetworkError as exc:
+            if "taille maximale" in str(exc):
+                raise CatalogError(
+                    "Le catalogue en dossiers de ce dépôt est trop volumineux pour l'API GitHub. "
+                    "Ajoute un index rices.json à sa racine (voir scripts/build_index.py de RiceHub-Data)."
+                ) from exc
             raise CatalogError(
                 "Impossible de joindre GitHub. Vérifie ta connexion Internet puis réessaie."
             ) from exc
@@ -840,20 +850,13 @@ class CatalogService:
         entry: dict[str, Any] | None,
         force: bool,
     ) -> tuple[str, str | None, str, bool, list[str], str, str]:
-        """Fetch rices.json, the folder catalogue and legacy README.md.
+        """Fetch rices.json (lightweight index), then folders, then README.md.
 
-        Folder catalogues are tried first when the cached source is already a
-        folder catalogue, which avoids a wasted API request for a missing
-        ``rices.json`` on every refresh.
+        ``rices.json`` is always tried first so a single conditional request
+        loads the whole catalogue on startup and refreshes.
         """
         warnings: list[str] = []
-        prefer_folders = (
-            isinstance(entry, dict)
-            and entry.get("format") == FORMAT_FOLDERS
-            and self._entry_file(entry) == FOLDER_FILE
-        )
-        order = ("folders", "json", "readme") if prefer_folders else ("json", "folders", "readme")
-        for kind in order:
+        for kind in ("json", "folders", "readme"):
             try:
                 if kind == "json":
                     raw, etag, etag_kind, fetched_new, file_warnings = self._fetch_file(
@@ -1059,13 +1062,16 @@ class CatalogService:
                 repo_full = base.get("repoFullName")
                 if isinstance(repo_full, str) and repo_full and repo_full not in wanted:
                     wanted.append(repo_full)
-            if full not in wanted:
+            # Lightweight index entries have no repoUrl/repoFullName: skip the
+            # per-repository GitHub API calls entirely (one request on startup).
+            if wanted and full not in wanted:
                 wanted.append(full)
 
-            try:
-                warnings.extend(self._enrich_meta(client, wanted, meta))
-            except Exception as exc:  # metadata must never break the catalogue
-                warnings.append("Métadonnées GitHub indisponibles : le catalogue est affiché sans les étoiles.")
+            if wanted:
+                try:
+                    warnings.extend(self._enrich_meta(client, wanted, meta))
+                except Exception:  # metadata must never break the catalogue
+                    warnings.append("Métadonnées GitHub indisponibles : le catalogue est affiché sans les étoiles.")
 
             # Persist only after everything succeeded so a crash cannot corrupt the cache.
             config.atomic_write_json(self.meta_path, meta)
