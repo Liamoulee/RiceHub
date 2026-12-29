@@ -336,6 +336,13 @@ class ApplyRestoreTests(ManagerTestCase):
         with self.assertRaises(ManagerError):
             manager.toggle_favorite("../bad")
 
+    def test_favorites_rejects_non_string_ids(self) -> None:
+        manager = RiceManager()
+        for bad in (None, 3, ""):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ManagerError):
+                    manager.toggle_favorite(bad)
+
     def test_download_refuses_non_repo_urls(self) -> None:
         manager = RiceManager()
         for url in ("https://catppuccin.com/", "https://i.ibb.co/x/y.png", None):

@@ -313,7 +313,7 @@ RiceHub/
 ├── assets/
 │   ├── icon.svg, icon.png logo RiceHub
 │   └── fonts/             Manrope + Instrument Serif (woff2) et licences OFL
-├── tests/                 73 tests unitaires isolés (réseau et $HOME réel non touchés)
+├── tests/                 76 tests unitaires isolés (réseau et $HOME réel non touchés)
 ├── .gitignore             caches Python, environnements virtuels, fichiers temporaires
 ├── LICENSE                licence MIT
 └── README.md

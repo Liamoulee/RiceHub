@@ -162,6 +162,9 @@ class Api:
         favorite = params.get("favorite")
         if favorite is not None and not isinstance(favorite, bool):
             raise ApiError("Valeur de favori invalide.")
+        if not isinstance(rice_id, str) or not ID_RE.match(rice_id):
+            raise ApiError("Identifiant de rice invalide.")
+        self._find_rice(rice_id)
         state = self.manager.toggle_favorite(rice_id, favorite)
         self.emit("state.updated", {"state": state})
         return {"state": state}

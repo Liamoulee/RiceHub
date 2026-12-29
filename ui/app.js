@@ -1810,9 +1810,7 @@ async function confirmRestore() {
       kicker: 'Restauration interrompue',
       title: 'Impossible de restaurer la sauvegarde',
       error: err.message,
-      id: modal.backupId || null,
     };
-    S.modal.id = null;
     renderSidebar();
     renderView({ preserveScroll: true });
     renderModal();

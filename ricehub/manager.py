@@ -624,7 +624,7 @@ class RiceManager:
             }
 
     def toggle_favorite(self, rice_id: str, favorite: bool | None = None) -> dict[str, Any]:
-        if not ID_RE.match(rice_id):
+        if not isinstance(rice_id, str) or not ID_RE.match(rice_id):
             raise ManagerError("Identifiant de rice invalide.")
         with self._lock:
             favorites: list[str] = self._state["favorites"]

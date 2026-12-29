@@ -85,9 +85,13 @@ class ApiTests(unittest.TestCase):
         result = self.api.handle("rice.favorite", {"id": "demo-rice", "favorite": False})
         self.assertEqual(result["state"]["favorites"], [])
         with self.assertRaises(ApiError):
-            self.api.handle("rice.favorite", {"id": "../bad"})
-        with self.assertRaises(ApiError):
             self.api.handle("rice.favorite", {"id": "demo-rice", "favorite": "oui"})
+
+    def test_favorite_rejects_invalid_ids(self) -> None:
+        for bad in (None, 3, "", "../bad", "inconnu-rice-xyz"):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ApiError):
+                    self.api.handle("rice.favorite", {"id": bad})
 
     # -- external / folders ----------------------------------------------------
     def test_external_open_only_allows_https(self) -> None:
@@ -119,6 +123,31 @@ class ApiTests(unittest.TestCase):
         self.assertFalse(result["changed"])
         self.assertEqual(len(result["catalog"]["rices"]), 1)
         self.assertTrue(self.api.handle("settings.update", {"source": "Liamoulee/RiceHub-Data"})["changed"] is False)
+
+    def test_settings_token_set_and_clear(self) -> None:
+        fake_catalog = {
+            "rices": [self.rice],
+            "source": {"repo": "Liamoulee/RiceHub-Data", "url": "https://github.com/Liamoulee/RiceHub-Data", "count": 1, "wmCount": 1},
+            "offline": False,
+            "warnings": [],
+        }
+        with mock.patch.object(self.api.catalog_service, "refresh", return_value=fake_catalog):
+            result = self.api.handle("settings.update", {"source": "Liamoulee/RiceHub-Data", "token": "ghp_test"})
+        self.assertTrue(result["changed"])
+        self.assertTrue(result["settings"]["hasToken"])
+        stored = config.load_json(config.settings_path(), None)
+        self.assertEqual(stored["token"], "ghp_test")
+        self.assertEqual(stored["source"], "Liamoulee/RiceHub-Data")
+        mode = config.settings_path().stat().st_mode & 0o777
+        self.assertEqual(oct(mode), oct(0o600))
+        with mock.patch.object(self.api.catalog_service, "refresh", return_value=fake_catalog):
+            result = self.api.handle("settings.update", {"source": "Liamoulee/RiceHub-Data", "clearToken": True})
+        self.assertTrue(result["changed"])
+        self.assertFalse(result["settings"]["hasToken"])
+        stored = config.load_json(config.settings_path(), None)
+        self.assertEqual(stored["token"], "")
+        noop = self.api.handle("settings.update", {"source": "Liamoulee/RiceHub-Data", "token": "   "})
+        self.assertFalse(noop["changed"])
 
     def test_settings_rejects_invalid_source(self) -> None:
         with self.assertRaises(ApiError):
