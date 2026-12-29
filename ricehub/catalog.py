@@ -1,13 +1,18 @@
 """Fetch and parse the RiceHub catalogue hosted in an external GitHub repository.
 
-The preferred format is a ``rices.json`` file at the root of the source
-repository (for instance ``Liamoulee/RiceHub-Data``): a JSON object with a
-``rices`` array where each entry describes one rice (window manager, author,
-title, description, dotfiles URL, screenshot…). For backward compatibility,
-a README.md with the historical ``<!-- RICES:START -->`` / ``<!-- RICES:END -->``
-block is still accepted when no ``rices.json`` exists. No catalogue data is
-hardcoded in the app: every entry comes from GitHub and is cached locally for
-offline use.
+The preferred layout (used by ``Liamoulee/RiceHub-Data``) stores every rice in
+its own folder, grouped by window manager::
+
+    <wm>/<rice>/rice.json      metadata + relative "image" / "configs"
+    <wm>/<rice>/screenshot.webp
+    <wm>/<rice>/configs/...    mirrored dotfiles
+
+The repository is discovered through a single GitHub tree request and each
+``rice.json`` is read from raw.githubusercontent.com. For compatibility, a
+root ``rices.json`` file (single JSON catalogue) and a README.md with the
+historical ``<!-- RICES:START -->`` / ``<!-- RICES:END -->`` block are still
+accepted when no folder catalogue exists. No catalogue data is hardcoded in
+the app: every entry comes from GitHub and is cached locally for offline use.
 """
 
 from __future__ import annotations
@@ -20,7 +25,7 @@ import threading
 import unicodedata
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from . import config
@@ -30,8 +35,12 @@ START_MARKER = "<!-- RICES:START -->"
 END_MARKER = "<!-- RICES:END -->"
 DATA_FILE = "rices.json"
 README_FILE = "README.md"
+RICE_FILE = "rice.json"
+FOLDER_FILE = "*/rice.json"
 FORMAT_JSON = "rices-json"
+FORMAT_FOLDERS = "rice-folders"
 FORMAT_README = "readme"
+FOLDER_WORKERS = 8
 META_TTL_SECONDS = 6 * 3600
 META_WORKERS = 6
 META_RESERVE = 2
@@ -197,6 +206,7 @@ def _extract_rice(wm: str, author_heading: str, lines: list[str]) -> dict[str, A
         "repoFullName": repo_full_name,
         "imageUrl": image_url,
         "pageUrl": page_url,
+        "configUrl": None,
     }
 
 
@@ -286,9 +296,12 @@ def _json_url(item: dict[str, Any], keys: tuple[str, ...]) -> str | None:
 
 
 def _normalize_data_rice(item: dict[str, Any]) -> dict[str, Any] | None:
-    repo_url = _json_url(item, ("repoUrl", "repo_url", "repository", "github", "githubUrl", "repo"))
+    repo_url = _json_url(
+        item, ("repoUrl", "repo_url", "sourceRepoUrl", "repository", "github", "githubUrl", "repo")
+    )
     image_url = _json_url(item, ("imageUrl", "image_url", "screenshot", "thumbnail", "image"))
     page_url = _json_url(item, ("pageUrl", "page_url", "galleryUrl", "page"))
+    config_url = _json_url(item, ("configUrl", "config_url"))
     if page_url == image_url:
         page_url = None
     if not repo_url and not image_url:
@@ -330,6 +343,7 @@ def _normalize_data_rice(item: dict[str, Any]) -> dict[str, Any] | None:
         "repoFullName": repo_full_name,
         "imageUrl": image_url,
         "pageUrl": page_url,
+        "configUrl": config_url,
     }
 
 
@@ -366,6 +380,138 @@ def parse_rices_data(raw: str) -> list[dict[str, Any]]:
         raise CatalogError(
             "Aucun rice valide trouvé dans rices.json. Vérifie que chaque entrée contient "
             "au moins un titre, un dépôt (repoUrl) ou une capture (imageUrl)."
+        )
+    _ensure_unique_ids(rices)
+    return rices
+
+
+# ---------------------------------------------------------------------------
+# Folder catalogue (RiceHub-Data layout: <wm>/<rice>/rice.json + assets)
+# ---------------------------------------------------------------------------
+def _safe_relative_path(value: Any) -> str | None:
+    if not isinstance(value, str):
+        return None
+    raw = value.strip()
+    if not raw or raw.startswith("/") or "\\" in raw:
+        return None
+    if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", raw):
+        return None  # URL or scheme, not a relative path
+    path = PurePosixPath(raw)
+    if path.is_absolute() or ".." in path.parts:
+        return None
+    cleaned = path.as_posix()
+    if cleaned in ("", "."):
+        return None
+    return cleaned
+
+
+def _raw_file_url(src: dict[str, str], rel_path: str) -> str:
+    owner = urllib.parse.quote(src["owner"])
+    repo = urllib.parse.quote(src["repo"])
+    encoded = urllib.parse.quote(rel_path, safe="/")
+    return f"{GitHubClient.RAW}/{owner}/{repo}/HEAD/{encoded}"
+
+
+def _normalize_folder_rice(
+    item: dict[str, Any], folder: str, src: dict[str, str]
+) -> dict[str, Any] | None:
+    image_url: str | None = None
+    for key in ("image", "imageUrl", "image_url", "screenshot", "thumbnail"):
+        value = item.get(key)
+        if not isinstance(value, str) or not value.strip():
+            continue
+        candidate = value.strip()
+        if "://" in candidate or candidate.startswith("//"):
+            image_url = _https_url(candidate)
+        else:
+            rel = _safe_relative_path(candidate)
+            if rel:
+                image_url = _raw_file_url(src, f"{folder}/{rel}")
+        if image_url:
+            break
+
+    config_url: str | None = None
+    for key in ("configUrl", "config_url"):
+        value = item.get(key)
+        if isinstance(value, str) and value.strip():
+            candidate = value.strip()
+            if "://" in candidate or candidate.startswith("//"):
+                config_url = _https_url(candidate)
+            else:
+                rel = _safe_relative_path(candidate)
+                if rel:
+                    config_url = (
+                        f"https://github.com/{urllib.parse.quote(src['owner'])}/"
+                        f"{urllib.parse.quote(src['repo'])}/tree/HEAD/"
+                        f"{urllib.parse.quote(f'{folder}/{rel}', safe='/')}"
+                    )
+            if config_url:
+                break
+
+    if config_url is None:
+        cfg_value = item.get("configs")
+        if cfg_value is True:
+            cfg_value = "configs"
+        if isinstance(cfg_value, str) and cfg_value.strip():
+            candidate = cfg_value.strip()
+            if "://" in candidate or candidate.startswith("//"):
+                config_url = _https_url(candidate)
+            else:
+                rel = _safe_relative_path(candidate)
+                if rel:
+                    config_url = (
+                        f"https://github.com/{urllib.parse.quote(src['owner'])}/"
+                        f"{urllib.parse.quote(src['repo'])}/tree/HEAD/"
+                        f"{urllib.parse.quote(f'{folder}/{rel}', safe='/')}"
+                    )
+
+    pseudo = dict(item)
+    pseudo["imageUrl"] = image_url
+    pseudo["pageUrl"] = _json_url(item, ("pageUrl", "page_url", "galleryUrl", "page"))
+    base = _normalize_data_rice(pseudo)
+    if not base:
+        return None
+    base["configUrl"] = config_url
+    return base
+
+
+def parse_folders_data(raw: str, src: dict[str, str]) -> list[dict[str, Any]]:
+    """Parse the bundled ``rice.json`` files fetched from a folder catalogue."""
+    if not isinstance(raw, str) or not raw.strip():
+        raise CatalogError("Le catalogue en dossiers du dépôt est vide.")
+    try:
+        payload = json.loads(raw)
+    except ValueError as exc:
+        raise CatalogError("Le catalogue en dossiers du dépôt est illisible.") from exc
+    files = payload.get("files") if isinstance(payload, dict) else None
+    if not isinstance(files, dict) or not files:
+        raise CatalogError("Le catalogue en dossiers du dépôt ne contient aucun rice.json.")
+
+    rices: list[dict[str, Any]] = []
+    for path in sorted(files):
+        if not isinstance(path, str) or not isinstance(files[path], str):
+            continue
+        parts = PurePosixPath(path).parts
+        if len(parts) < 2 or parts[-1] != RICE_FILE:
+            continue
+        folder = "/".join(parts[:-1])
+        if _safe_relative_path(folder) != folder:
+            continue
+        try:
+            item = json.loads(files[path])
+        except ValueError:
+            continue
+        if not isinstance(item, dict):
+            continue
+        rice = _normalize_folder_rice(item, folder, src)
+        if rice:
+            rices.append(rice)
+
+    if not rices:
+        raise CatalogError(
+            f"Aucun rice valide trouvé dans les dossiers de « {src.get('full_name', 'ce dépôt')} ». "
+            "Chaque dossier de rice doit contenir un rice.json avec au moins un titre, "
+            "un dépôt (repoUrl) ou une capture (image)."
         )
     _ensure_unique_ids(rices)
     return rices
@@ -572,6 +718,121 @@ class CatalogService:
                 "Impossible de joindre GitHub. Vérifie ta connexion Internet puis réessaie."
             ) from exc
 
+    def _fetch_folders(
+        self,
+        client: GitHubClient,
+        src: dict[str, str],
+        entry: dict[str, Any] | None,
+        force: bool,
+    ) -> tuple[str, str | None, str, bool, list[str], str, str]:
+        """Fetch the folder catalogue through the GitHub tree API + raw files."""
+        warnings: list[str] = []
+        same_file = (
+            isinstance(entry, dict)
+            and entry.get("format") == FORMAT_FOLDERS
+            and self._entry_file(entry) == FOLDER_FILE
+        )
+        cached_raw = self._entry_raw(entry) if same_file else None
+        cached_kind = (entry or {}).get("etag_kind") if same_file else None
+        cached_etag = (entry or {}).get("etag") if same_file else None
+        owner = urllib.parse.quote(src["owner"])
+        repo = urllib.parse.quote(src["repo"])
+        api_url = (
+            f"{GitHubClient.API}/repos/{owner}/{repo}/git/trees/HEAD?recursive=1"
+        )
+        etag = cached_etag if (cached_kind == "api" and not force) else None
+        try:
+            response = client.get_json(api_url, etag=etag, timeout=12.0)
+        except HttpError as exc:
+            if exc.status in (403, 429) and isinstance(entry, dict) and entry.get("format") == FORMAT_FOLDERS:
+                raise CatalogError(
+                    "Limite de l'API GitHub atteinte : impossible de lister les dossiers du catalogue. "
+                    "Réessaie plus tard ou ajoute un jeton GitHub dans les paramètres."
+                ) from exc
+            if exc.status in (404, 409):
+                raise _FileNotFound(FOLDER_FILE) from exc
+            # Rate limit / transient API failure: let the README legacy
+            # fallback (raw.githubusercontent.com) have a chance.
+            raise _FileNotFound(FOLDER_FILE) from exc
+        except NetworkError as exc:
+            raise CatalogError(
+                "Impossible de joindre GitHub. Vérifie ta connexion Internet puis réessaie."
+            ) from exc
+
+        if response.not_modified:
+            if cached_raw is not None:
+                return cached_raw, etag or response.etag, "api", False, warnings, FORMAT_FOLDERS, FOLDER_FILE
+            # Cache entry was unusable: retry once without ETag.
+            try:
+                response = client.get_json(api_url, etag=None, timeout=12.0)
+            except (HttpError, NetworkError) as exc:
+                raise CatalogError("Impossible de récupérer le catalogue GitHub.") from exc
+
+        data = response.data
+        if not isinstance(data, dict):
+            raise CatalogError("Réponse invalide reçue de l'API GitHub pour le catalogue.")
+        tree = data.get("tree")
+        if not isinstance(tree, list):
+            raise CatalogError("Réponse invalide reçue de l'API GitHub pour le catalogue.")
+        if data.get("truncated"):
+            warnings.append(
+                "L'arborescence du dépôt est tronquée par GitHub : certains rices peuvent manquer."
+            )
+
+        paths: list[str] = []
+        for item in tree:
+            if not isinstance(item, dict) or item.get("type") != "blob":
+                continue
+            path = item.get("path")
+            if not isinstance(path, str):
+                continue
+            parts = PurePosixPath(path).parts
+            if len(parts) < 2 or parts[-1] != RICE_FILE:
+                continue
+            if _safe_relative_path(path) == path:
+                paths.append(path)
+        paths = sorted(set(paths))
+        if not paths:
+            raise _FileNotFound(FOLDER_FILE)
+
+        files: dict[str, str] = {}
+
+        def fetch_one(path: str) -> None:
+            url = _raw_file_url(src, path)
+            try:
+                res = client.get_text(url, accept="text/plain", api=False, timeout=12.0)
+            except HttpError as exc:
+                if exc.status == 404:
+                    return
+                warnings.append(f"Le fichier {path} n'a pas pu être lu (HTTP {exc.status}).")
+                return
+            except NetworkError as exc:
+                raise CatalogError(
+                    "Impossible de joindre GitHub. Vérifie ta connexion Internet puis réessaie."
+                ) from exc
+            if res.text is not None:
+                files[path] = res.text
+
+        workers = max(1, min(FOLDER_WORKERS, len(paths)))
+        with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="ricehub-rices") as pool:
+            futures = [pool.submit(fetch_one, path) for path in paths]
+            for future in as_completed(futures):
+                future.result()
+
+        if not files:
+            raise _FileNotFound(FOLDER_FILE)
+        if len(files) < len(paths):
+            warnings.append(
+                f"{len(paths) - len(files)} fichier(s) rice.json n'ont pas pu être chargés."
+            )
+
+        bundle = json.dumps(
+            {"tree": data.get("sha"), "files": files},
+            ensure_ascii=False,
+            sort_keys=True,
+        )
+        return bundle, response.etag, "api", True, warnings, FORMAT_FOLDERS, FOLDER_FILE
+
     def _fetch_document(
         self,
         client: GitHubClient,
@@ -579,28 +840,44 @@ class CatalogService:
         entry: dict[str, Any] | None,
         force: bool,
     ) -> tuple[str, str | None, str, bool, list[str], str, str]:
-        """Fetch rices.json, falling back to README.md for legacy sources."""
+        """Fetch rices.json, the folder catalogue and legacy README.md.
+
+        Folder catalogues are tried first when the cached source is already a
+        folder catalogue, which avoids a wasted API request for a missing
+        ``rices.json`` on every refresh.
+        """
         warnings: list[str] = []
-        try:
-            raw, etag, etag_kind, fetched_new, file_warnings = self._fetch_file(
-                client, src, DATA_FILE, entry, force
-            )
+        prefer_folders = (
+            isinstance(entry, dict)
+            and entry.get("format") == FORMAT_FOLDERS
+            and self._entry_file(entry) == FOLDER_FILE
+        )
+        order = ("folders", "json", "readme") if prefer_folders else ("json", "folders", "readme")
+        for kind in order:
+            try:
+                if kind == "json":
+                    raw, etag, etag_kind, fetched_new, file_warnings = self._fetch_file(
+                        client, src, DATA_FILE, entry, force
+                    )
+                    fmt, filename = FORMAT_JSON, DATA_FILE
+                elif kind == "folders":
+                    raw, etag, etag_kind, fetched_new, file_warnings, fmt, filename = self._fetch_folders(
+                        client, src, entry, force
+                    )
+                else:
+                    raw, etag, etag_kind, fetched_new, file_warnings = self._fetch_file(
+                        client, src, README_FILE, entry, force
+                    )
+                    fmt, filename = FORMAT_README, README_FILE
+            except _FileNotFound:
+                continue
             warnings.extend(file_warnings)
-            return raw, etag, etag_kind, fetched_new, warnings, FORMAT_JSON, DATA_FILE
-        except _FileNotFound:
-            pass
-        try:
-            raw, etag, etag_kind, fetched_new, file_warnings = self._fetch_file(
-                client, src, README_FILE, entry, force
-            )
-            warnings.extend(file_warnings)
-            return raw, etag, etag_kind, fetched_new, warnings, FORMAT_README, README_FILE
-        except _FileNotFound as exc:
-            raise CatalogError(
-                f"Aucun catalogue trouvé dans « {src['full_name']} » : ni {DATA_FILE} ni {README_FILE}. "
-                f"Vérifie que le dépôt existe, qu'il est public et qu'il contient {DATA_FILE} "
-                "(format RiceHub-Data)."
-            ) from exc
+            return raw, etag, etag_kind, fetched_new, warnings, fmt, filename
+        raise CatalogError(
+            f"Aucun catalogue trouvé dans « {src['full_name']} » : ni dossiers <wm>/<rice>/{RICE_FILE}, "
+            f"ni {DATA_FILE} ni {README_FILE}. Vérifie que le dépôt existe, qu'il est public "
+            f"et qu'il contient des dossiers de rices au format RiceHub-Data."
+        )
 
     def _enrich_meta(self, client: GitHubClient, wanted: list[str], meta: dict[str, Any]) -> list[str]:
         """Fetch stars / last push dates from GitHub's REST API, best effort."""
@@ -743,7 +1020,12 @@ class CatalogService:
             now = config.now_iso()
             changed = False
             if fetched_new or entry is None or self._entry_file(entry) != filename:
-                base_rices = parse_rices_data(raw) if fmt == FORMAT_JSON else parse_readme(raw)
+                if fmt == FORMAT_JSON:
+                    base_rices = parse_rices_data(raw)
+                elif fmt == FORMAT_FOLDERS:
+                    base_rices = parse_folders_data(raw, src)
+                else:
+                    base_rices = parse_readme(raw)
                 previous = cache["sources"].get(full)
                 if (
                     not isinstance(previous, dict)

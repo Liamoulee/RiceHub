@@ -453,7 +453,7 @@ function progressLabel(progress) {
     if (total > 0) return `Téléchargement depuis GitHub… ${fmtBytes(received)} / ${fmtBytes(total)}`;
     return received > 0 ? `Téléchargement depuis GitHub… ${fmtBytes(received)}` : 'Connexion à GitHub…';
   }
-  if (progress.phase === 'clone') return 'Clonage du dépôt avec Git…';
+  if (progress.phase === 'clone') return 'Récupération des fichiers avec Git…';
   if (progress.phase === 'extract') return 'Extraction de l\'archive…';
   if (progress.phase === 'done') return 'Finalisation…';
   return 'Préparation du téléchargement…';
@@ -1165,7 +1165,7 @@ function settingsView() {
               <span class="panel-ico">${icon('monitor')}</span>
               <div>
                 <h2>Source GitHub</h2>
-                <p>RiceHub lit le catalogue <code>rices.json</code> du dépôt (ou son <code>README.md</code> au format historique) et le met en cache pour fonctionner hors ligne.</p>
+                <p>RiceHub lit les dossiers <code>window-manager/rice/</code> du dépôt (un <code>rice.json</code> par rice, avec sa capture et ses configs) et les met en cache pour fonctionner hors ligne.</p>
               </div>
             </div>
             <div class="source-card">
@@ -1184,7 +1184,7 @@ function settingsView() {
               <label class="field">
                 <span class="field-label">Dépôt GitHub</span>
                 <input type="text" name="source" value="${esc(settings.source || 'Liamoulee/RiceHub-Data')}" placeholder="Liamoulee/RiceHub-Data" spellcheck="false" autocapitalize="off" autocomplete="off">
-                <span class="field-hint">Format <code>propriétaire/dépôt</code> ou URL GitHub. Le dépôt doit contenir un fichier <code>rices.json</code> au format RiceHub-Data (ou un README au format historique entre <code>&lt;!-- RICES:START --&gt;</code> et <code>&lt;!-- RICES:END --&gt;</code>).</span>
+                <span class="field-hint">Format <code>propriétaire/dépôt</code> ou URL GitHub. Le dépôt doit contenir des dossiers <code>&lt;window-manager&gt;/&lt;rice&gt;/rice.json</code> au format RiceHub-Data (ou, au choix, un <code>rices.json</code> ou un README au format historique).</span>
               </label>
               <label class="field">
                 <span class="field-label">Jeton GitHub <span class="field-optional">optionnel</span></span>
@@ -1365,7 +1365,16 @@ function detailModalMarkup(rice) {
               <span class="repo-text"><span class="repo-label">Dépôt source</span><span class="repo-url">${esc(prettyRepo(rice.repoUrl))}</span></span>
               ${icon('arrow-up-right')}
             </button>`
-          : `<div class="inline-note">${icon('info')}<div><p>Ce rice pointe vers un site web et non vers un dépôt de dotfiles téléchargeable. Ouvre la page pour l’installer manuellement.</p></div></div>`}
+          : (!rice.configUrl
+            ? `<div class="inline-note">${icon('info')}<div><p>Ce rice pointe vers un site web et non vers un dépôt de dotfiles téléchargeable. Ouvre la page pour l’installer manuellement.</p></div></div>`
+            : '')}
+        ${rice.configUrl
+          ? `<button class="repo-link" data-action="open-external" data-url="${esc(rice.configUrl)}" title="Ouvrir le dossier de la rice dans RiceHub-Data">
+              <span class="repo-ico">${icon('folder-open')}</span>
+              <span class="repo-text"><span class="repo-label">Fichiers hébergés</span><span class="repo-url">${esc(prettyRepo(rice.configUrl))}</span></span>
+              ${icon('arrow-up-right')}
+            </button>`
+          : ''}
         ${statusBannerMarkup(rice)}
         <div class="detail-actions">
           ${downloadButton(rice, 'modal')}

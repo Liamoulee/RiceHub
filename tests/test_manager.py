@@ -346,6 +346,43 @@ class ApplyRestoreTests(ManagerTestCase):
                 self.assertIn("site web", str(ctx.exception))
 
 
+class ConfigDownloadTests(ManagerTestCase):
+    def test_download_uses_sparse_checkout_for_hosted_configs(self) -> None:
+        manager = RiceManager()
+        rice = {
+            "id": "cfg-rice",
+            "wm": "Hyprland",
+            "title": "Config hébergée",
+            "displayTitle": "[Hyprland] Config hébergée",
+            "repoUrl": "https://github.com/original/dots",
+            "configUrl": "https://github.com/Liamoulee/RiceHub-Data/tree/HEAD/hyprland/mono/configs",
+        }
+        calls: list[list[str]] = []
+
+        def fake_run(cmd, **kwargs):
+            calls.append(cmd)
+            if len(cmd) > 1 and cmd[1] == "clone":
+                clone_dir = Path(cmd[-1])
+                write(clone_dir / "hyprland/mono/configs/.config/kitty/kitty.conf", "font_size 12\n")
+            return mock.Mock(returncode=0, stdout="", stderr="")
+
+        with mock.patch("ricehub.manager.shutil.which", return_value="/usr/bin/git"), \
+                mock.patch("ricehub.manager.subprocess.run", side_effect=fake_run), \
+                mock.patch.object(manager, "_download_github_zip", side_effect=AssertionError("archive externe inattendue")):
+            entry = manager.download(rice)
+
+        self.assertEqual(calls[0][1], "clone")
+        self.assertIn("--filter=blob:none", calls[0])
+        self.assertEqual(calls[1][1:3], ["-C", calls[1][2]])
+        self.assertIn("sparse-checkout", calls[2])
+        self.assertIn("hyprland/mono/configs", calls[2])
+        repo_dir = Path(entry["path"])
+        self.assertEqual((repo_dir / ".config/kitty/kitty.conf").read_text(), "font_size 12\n")
+        self.assertFalse((repo_dir / "hyprland").exists())
+        self.assertEqual(entry["rice"]["configUrl"], rice["configUrl"])
+        self.assertEqual(entry["repoUrl"], rice["repoUrl"])
+
+
 class ZipExtractionTests(ManagerTestCase):
     def _zip(self, name: str, entries: list[tuple[str, str, int | None]]) -> Path:
         path = self.root / f"{name}.zip"

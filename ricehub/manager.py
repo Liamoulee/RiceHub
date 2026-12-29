@@ -643,7 +643,7 @@ class RiceManager:
         keys = (
             "id", "wm", "author", "label", "title", "displayTitle", "description",
             "fallbackDescription", "repoUrl", "repoFullName", "imageUrl", "pageUrl",
-            "stars", "pushedAt", "repoDescription",
+            "configUrl", "stars", "pushedAt", "repoDescription",
         )
         return {key: rice.get(key) for key in keys if key in rice}
 
@@ -655,7 +655,10 @@ class RiceManager:
         repo_url = rice.get("repoUrl")
         gh = parse_github_url(repo_url) if isinstance(repo_url, str) else None
         clone = clone_target(repo_url) if isinstance(repo_url, str) else None
-        if gh is None and clone is None:
+        config_url = rice.get("configUrl")
+        config_target = parse_github_url(config_url) if isinstance(config_url, str) else None
+        use_config = bool(config_target and config_target.get("subdir"))
+        if not use_config and gh is None and clone is None:
             raise ManagerError(
                 "Ce rice pointe vers un site web et non vers un dépôt de dotfiles téléchargeable. "
                 "Ouvre-le pour installer le thème manuellement."
@@ -686,7 +689,11 @@ class RiceManager:
         try:
             emit({"phase": "prepare"})
             completed = False
-            if gh is not None:
+            if use_config and config_target is not None:
+                emit({"phase": "clone"})
+                self._sparse_clone_subdir(config_target, repo_tmp, tmp)
+                completed = True
+            elif gh is not None:
                 archive = tmp / "archive.zip"
                 try:
                     self._download_github_zip(gh, archive, on_bytes)
@@ -730,6 +737,7 @@ class RiceManager:
                 "riceId": rice_id,
                 "downloadedAt": config.now_iso(),
                 "repoUrl": repo_url,
+                "configUrl": config_url if use_config else None,
                 "sizeBytes": total_size,
             }
             config.atomic_write_json(tmp / "download-meta.json", meta, mode=0o600)
@@ -798,6 +806,71 @@ class RiceManager:
                     raise
         if last_error:
             raise last_error
+
+    def _sparse_clone_subdir(self, target: dict[str, Any], repo_tmp: Path, tmp: Path) -> None:
+        """Checkout only one sub-folder of a GitHub repository (partial clone).
+
+        Used for the self-hosted configs stored in RiceHub-Data so downloading
+        one rice never transfers the whole data repository.
+        """
+        git = shutil.which("git")
+        if git is None:
+            raise ManagerError(
+                "Impossible de télécharger ce rice : Git est requis pour récupérer ses fichiers "
+                "depuis le dépôt de données RiceHub."
+            )
+        owner, repo = target["owner"], target["repo"]
+        subdir = target.get("subdir")
+        ref = target.get("ref")
+        if not subdir:
+            raise ManagerError("Dossier de configurations introuvable dans le dépôt de données.")
+        rel = PurePosixPath(subdir)
+        if rel.is_absolute() or ".." in rel.parts:
+            raise ManagerError("Dossier de configurations invalide.")
+        clone_dir = tmp / "clone"
+        if clone_dir.exists():
+            shutil.rmtree(clone_dir, ignore_errors=True)
+        git_url = f"https://github.com/{owner}/{repo}.git"
+        env = dict(os.environ)
+        env["GIT_TERMINAL_PROMPT"] = "0"
+        env.setdefault("GIT_ASKPASS", "true")
+
+        def run_git(args: list[str], timeout: float) -> None:
+            try:
+                proc = subprocess.run(
+                    [git, *args],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    text=True,
+                    timeout=timeout,
+                    env=env,
+                    cwd=str(tmp),
+                    check=False,
+                )
+            except subprocess.TimeoutExpired as exc:
+                raise ManagerError("Le téléchargement des configurations a dépassé le temps imparti.") from exc
+            except OSError as exc:
+                raise ManagerError("Impossible de lancer Git : " + str(exc)) from exc
+            if proc.returncode != 0:
+                detail = (proc.stderr or proc.stdout or "").strip().splitlines()
+                text = detail[-1] if detail else "erreur inconnue"
+                raise ManagerError(
+                    "Impossible de récupérer les configurations de ce rice depuis le dépôt de données. "
+                    "Détail : " + text[:200]
+                )
+
+        cmd = [
+            "clone", "--depth", "1", "--filter=blob:none", "--no-checkout",
+            "--single-branch", "--no-tags",
+        ]
+        if isinstance(ref, str) and ref and ref != "HEAD":
+            cmd.extend(["--branch", ref])
+        cmd.extend(["--", git_url, str(clone_dir)])
+        run_git(cmd, 300)
+        run_git(["-C", str(clone_dir), "sparse-checkout", "init", "--cone"], 30)
+        run_git(["-C", str(clone_dir), "sparse-checkout", "set", rel.as_posix()], 60)
+        run_git(["-C", str(clone_dir), "checkout"], 420)
+        self._use_subdir(clone_dir, rel.as_posix(), repo_tmp)
 
     def _git_clone(self, target: dict[str, Any] | None, dest: Path, tmp: Path, emit: Callable[[dict[str, Any]], None]) -> None:
         if target is None:

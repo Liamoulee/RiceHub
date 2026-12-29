@@ -30,7 +30,7 @@ Utilisation : ./install.sh [options]
   -h, --help       Affiche cette aide.
 
 Dépendances : Python 3 (>= 3.11), PyGObject, GTK 3, WebKit2 4.1.
-Optionnel : git (dépôts Codeberg/GitLab ou secours si l'archive GitHub échoue).
+Recommandé : git (configs hébergées dans RiceHub-Data, dépôts Codeberg/GitLab, secours).
 EOF
 }
 
@@ -143,9 +143,9 @@ from gi.repository import Gtk, WebKit2
   fi
   echo "✓ Python 3, PyGObject, GTK 3 et WebKit2 4.1 détectés."
   if command -v git >/dev/null 2>&1; then
-    echo "✓ git détecté (dépôts Codeberg/GitLab et secours de téléchargement)."
+    echo "✓ git détecté (configs hébergées dans RiceHub-Data et dépôts Git)."
   else
-    echo "• git absent : seuls les dépôts GitHub (archive ZIP) pourront être téléchargés."
+    echo "• git absent : les configs hébergées dans RiceHub-Data ne pourront pas être téléchargées."
   fi
 }
 
