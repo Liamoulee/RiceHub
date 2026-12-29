@@ -6,7 +6,7 @@
   <img src="assets/icon.png" alt="Logo RiceHub" width="128">
 </p>
 
-- **Catalogue 100 % distant** : aucune rice n’est codée en dur dans l’application. Tout vient du `README.md` d’un dépôt GitHub (par défaut [`zhaleff/RiceHub`](https://github.com/zhaleff/RiceHub)).
+- **Catalogue 100 % distant** : aucune rice n’est codée en dur dans l’application. Tout vient du fichier `rices.json` du dépôt GitHub de données (par défaut [`Liamoulee/RiceHub-Data`](https://github.com/Liamoulee/RiceHub-Data)).
 - **Navigation par window manager** : la barre latérale liste les WMs et leur nombre de rices ; recherche, tri et filtres sont disponibles dans le catalogue.
 - **Télécharger** : récupère les dotfiles du dépôt de la rice (archive ZIP GitHub, ou clonage Git en secours) dans un dossier local. Les scripts d’installation du dépôt ne sont **jamais exécutés**.
 - **Appliquer** : détecte les configurations du dépôt, montre exactement ce qui sera copié dans `$HOME`, sauvegarde tout fichier existant remplacé, puis applique. Chaque application peut être **restaurée** en un clic.
@@ -102,7 +102,7 @@ RiceHub est une application GTK 3 : elle fonctionne sous X11 comme sous Wayland 
 
 ## Utilisation
 
-1. **Au premier lancement**, RiceHub récupère le `README.md` du dépôt source sur GitHub, l’analyse, puis affiche les rices. Les étoiles et dates de mise à jour des dépôts sont ajoutées dans un second temps (facultatif, avec cache de 6 h).
+1. **Au premier lancement**, RiceHub récupère le fichier `rices.json` du dépôt source sur GitHub (par défaut `Liamoulee/RiceHub-Data`), l’analyse, puis affiche les rices. Les étoiles et dates de mise à jour des dépôts sont ajoutées dans un second temps (facultatif, avec cache de 6 h).
 2. **Naviguez** avec la barre latérale (Voir tout, un window manager, Téléchargés, Favoris, Paramètres) ou la recherche du catalogue.
 3. **Télécharger** récupère les dotfiles dans `~/.local/share/ricehub/downloads/<id-de-la-rice>/repo/`. Le bouton devient *Téléchargé* une fois l’opération terminée.
 4. **Appliquer** télécharge d’abord la rice si nécessaire, analyse le dépôt, puis affiche une confirmation :
@@ -117,11 +117,46 @@ RiceHub est une application GTK 3 : elle fonctionne sous X11 comme sous Wayland 
 
 ## D’où vient le catalogue ?
 
-Le dépôt source par défaut est **`zhaleff/RiceHub`**. Pour en changer : *Paramètres → Dépôt GitHub*, au format `propriétaire/dépôt` ou `https://github.com/propriétaire/dépôt`.
+Le dépôt source par défaut est **`Liamoulee/RiceHub-Data`** (dépôt de données séparé de l’application, voir [`github.com/Liamoulee/RiceHub-Data`](https://github.com/Liamoulee/RiceHub-Data)). Pour en changer : *Paramètres → Dépôt GitHub*, au format `propriétaire/dépôt` ou `https://github.com/propriétaire/dépôt`.
 
-### Format attendu du README
+### Format `rices.json` (recommandé — RiceHub-Data)
 
-Le README doit contenir un bloc délimité par `<!-- RICES:START -->` et `<!-- RICES:END -->` (sans ces marqueurs, tout le README est analysé). Dans ce bloc :
+Le dépôt doit contenir à sa racine un fichier **`rices.json`** décrivant toutes les rices :
+
+```json
+{
+  "version": 1,
+  "updatedAt": "2026-12-29T15:35:59Z",
+  "rices": [
+    {
+      "id": "hyprland-monoland-a6264913",
+      "wm": "Hyprland",
+      "author": "AdiKsOn",
+      "title": "MonoLand",
+      "description": "A Monochromatic themed Hyprland rice with Quickshell widgets…",
+      "repoUrl": "https://github.com/AdiKsOnDev/Monoland",
+      "imageUrl": "https://i.ibb.co/bM2FpFkC/capture.webp",
+      "pageUrl": "https://ricehubx.vercel.app/rice/adikson-monoland-b40ff4"
+    }
+  ]
+}
+```
+
+- `id` (optionnel) : identifiant stable (lettres, chiffres, `.`, `_`, `-`). S’il manque ou est invalide, il est généré à partir du WM, du créateur, du titre et de l’URL du dépôt. Les doublons sont suffixés automatiquement.
+- `wm` : window manager ou environnement de bureau (regroupement dans la barre latérale et les filtres ; `Other` par défaut).
+- `author` : nom du créateur ou de la créatrice (alias accepté : `creator`).
+- `title` : nom court de la rice (affiché `[WM] Titre`).
+- `description` : description libre (alias : `desc`).
+- `repoUrl` : URL **https** du dépôt de dotfiles (GitHub, GitLab, Codeberg, SourceHut ; une URL GitHub `/tree/<branche>/<sous-dossier>` est gérée). Alias : `repo`, `repository`, `github`.
+- `imageUrl` : URL **https** de la capture d’écran. Alias : `image`, `screenshot`, `thumbnail`.
+- `pageUrl` (optionnel) : URL **https** de la fiche ou galerie.
+- `fallbackDescription` (optionnel) : booléen indiquant une description de secours.
+
+Une liste de rices directement à la racine du JSON est également acceptée. Le format complet et le guide de contribution sont documentés dans le README de [`RiceHub-Data`](https://github.com/Liamoulee/RiceHub-Data). Les entrées sans titre, sans dépôt et sans image sont ignorées ; seules les URL `https://` sont retenues.
+
+### Ancien format README (compatibilité)
+
+Si le dépôt source ne contient pas de `rices.json`, RiceHub se replie sur son `README.md` au format historique : un bloc délimité par `<!-- RICES:START -->` et `<!-- RICES:END -->` (sans ces marqueurs, tout le README est analysé) :
 
 ```html
 ## Hyprland                      <!-- un window manager -->
@@ -132,17 +167,16 @@ Le README doit contenir un bloc délimité par `<!-- RICES:START -->` et `<!-- R
 <p><a href="https://ricehubx.vercel.app/rice/..."><img src="https://exemple.test/capture.webp" alt="Alice"></a></p>
 ```
 
-- `## <WM>` : nom du window manager (regroupement dans la barre latérale et les filtres).
-- `### <Auteur>` : nom affiché sous la rice.
+- `## <WM>` : nom du window manager ; `### <Auteur>` : nom affiché sous la rice.
 - `<p><b>Titre</b> · <a href="…">View repo</a></p>` : titre et URL du dépôt de dotfiles.
 - Les autres `<p>…</p>` sans image constituent la description ; un paragraphe entièrement en italique est marqué comme description de secours.
 - La première image est la capture ; si elle est entourée d’un lien, ce lien devient « Voir sur RiceHub ».
 
-L’identifiant d’une rice est dérivé du WM, du titre, de l’auteur et de l’URL du dépôt : il reste stable entre deux actualisations. Les ajouts, retraits ou corrections se font donc **côté GitHub**, pas dans l’application.
+Dans les deux formats, les ajouts, retraits ou corrections se font **côté GitHub**, pas dans l’application.
 
 ### Actualisation, cache et hors ligne
 
-- Le README est demandé à l’API GitHub (`application/vnd.github.raw+json`) avec **ETag** ; en cas d’échec (limite d’API, erreur réseau…), l’application bascule sur `https://raw.githubusercontent.com/<owner>/<repo>/HEAD/README.md`.
+- RiceHub demande d’abord `rices.json` à l’API GitHub (`application/vnd.github.raw+json`) avec **ETag** ; en cas d’échec (limite d’API, erreur réseau…), il bascule sur `https://raw.githubusercontent.com/<owner>/<repo>/HEAD/rices.json`. Si le fichier n’existe pas (404), il retente la même séquence avec `README.md` (ancien format).
 - Les étoiles, dates de poussée et descriptions des dépôts sont enrichies via l’API REST (6 requêtes en parallèle, cache de 6 h, sans échec bloquant). Les dépôts non-GitHub (Codeberg, site web…) n’ont simplement pas d’étoiles.
 - Sans jeton, GitHub limite l’API à **60 requêtes par heure et par IP**. Un jeton personnel (sans droit particulier) peut être renseigné dans *Paramètres → Jeton GitHub* pour relever cette limite ; il est stocké uniquement dans `~/.config/ricehub/settings.json` (mode `600`).
 - Le catalogue analysé est mis en cache dans `~/.cache/ricehub/catalog_cache.json`. Si GitHub est injoignable :
@@ -211,7 +245,7 @@ Pour chaque entrée cible, la confirmation affiche le nombre de fichiers, la tai
 | `~/.local/share/ricehub/downloads/` | dépôts téléchargés (un dossier par rice) |
 | `~/.local/share/ricehub/backups/` | sauvegardes avant application (manifeste + fichiers d’origine) |
 | `~/.config/ricehub/settings.json` | dépôt source et jeton éventuel (mode `600`) |
-| `~/.cache/ricehub/catalog_cache.json` | README analysé et dernier ETag par source |
+| `~/.cache/ricehub/catalog_cache.json` | catalogue analysé (`rices.json` ou README) et dernier ETag par source |
 | `~/.cache/ricehub/repo_meta.json` | étoiles, dates et descriptions des dépôts (cache 6 h) |
 
 Les variables XDG standard (`XDG_DATA_HOME`, `XDG_CONFIG_HOME`, `XDG_CACHE_HOME`) sont respectées lorsqu’elles sont définies. Les variables d’environnement suivantes remplacent les emplacements par défaut (utiles pour les tests et les essais sans risque) :
@@ -254,7 +288,7 @@ RiceHub/
 │   ├── __main__.py        point d’entrée CLI
 │   ├── app.py             fenêtre GTK 3 + WebKit2, pont JavaScript ↔ Python
 │   ├── api.py             API JSON-RPC (validation, dispatch)
-│   ├── catalog.py         validation de source, parseur README, cache, méta GitHub
+│   ├── catalog.py         validation de source, parseurs rices.json + README, cache, méta GitHub
 │   ├── github.py          client HTTP (ETag, limites d’API), analyse d’URL, clone
 │   ├── manager.py         téléchargement, extraction, plan, application, sauvegarde, restauration
 │   └── config.py          chemins XDG, JSON atomique, horodatages
@@ -265,7 +299,7 @@ RiceHub/
 ├── assets/
 │   ├── icon.svg, icon.png logo RiceHub
 │   └── fonts/             Manrope + Instrument Serif (woff2) et licences OFL
-├── tests/                 51 tests unitaires isolés (réseau et $HOME réel non touchés)
+├── tests/                 62 tests unitaires isolés (réseau et $HOME réel non touchés)
 ├── .gitignore             caches Python, environnements virtuels, fichiers temporaires
 ├── LICENSE                licence MIT
 └── README.md
@@ -279,7 +313,7 @@ python3 -m unittest discover -s tests -v
 
 Les tests créent leurs propres dossiers temporaires et redirigent `RICEHUB_DATA_DIR`, `RICEHUB_CONFIG_DIR`, `RICEHUB_CACHE_DIR` et `RICEHUB_TARGET_HOME` : ils ne touchent ni au vrai `$HOME`, ni au réseau. Ils couvrent :
 
-- la validation des sources GitHub et le parseur README (`test_catalog.py`) ;
+- la validation des sources GitHub, le parseur `rices.json`, le parseur README historique, le repli de l’un vers l’autre et le cache (`test_catalog.py`) ;
 - l’analyse d’URL GitHub et les cibles de clonage (`test_github.py`) ;
 - les plans de copie (`.config`, `dotfiles/`, dossiers connus, collections Stow, conflits de type), l’application, la sauvegarde, la restauration, l’annulation sur échec et les protections ZIP (`test_manager.py`) ;
 - l’API : favoris, ouverture externe, dossiers, paramètres, plan/application/restauration (`test_api.py`).
@@ -307,7 +341,7 @@ L’interface appelle `window.webkit.messageHandlers.ricehub.postMessage(JSON.st
 ## Limites connues
 
 - **Rices non téléchargeables** : lorsqu’une rice pointe vers un site web plutôt qu’un dépôt (par exemple une page Catppuccin) ou vers un dépôt supprimé/privé, *Télécharger* et *Appliquer* affichent un message d’erreur explicite ; il n’y a pas de repli automatique.
-- **Dépôts privés** : non pris en charge pour le téléchargement (l’archive ZIP et le clone sont anonymes) ; le jeton GitHub ne sert qu’à l’API (README, étoiles).
+- **Dépôts privés** : non pris en charge pour le téléchargement (l’archive ZIP et le clone sont anonymes) ; le jeton GitHub ne sert qu’à l’API (catalogue, étoiles).
 - **Configuration non standard** : un dépôt dont les fichiers ne suivent aucune des conventions détectées (`.config`, `config/`, dossiers connus, dotfiles à la racine, collection Stow) produit un plan vide ; l’application l’explique et propose d’ouvrir le dossier téléchargé.
 - **Fichiers hors configuration** : les paquets, polices, thèmes, services et scripts ne sont pas installés ; les captures et grandes images ralentissent uniquement l’affichage.
 - **Wayland** : la fenêtre est une application GTK 3 classique ; sous Wayland natif, le positionnement initial dépend du compositeur. Aucune intégration spécifique à un WM n’est requise.
@@ -317,20 +351,28 @@ L’interface appelle `window.webkit.messageHandlers.ricehub.postMessage(JSON.st
 
 ## Publier le projet sur GitHub
 
-Ce dossier est prêt à être poussé tel quel comme racine d’un dépôt GitHub (aucun fichier généré ni ressource de la maquette n’est inclus).
+Le projet est organisé en **deux dépôts distincts** :
+
+| Dépôt | Contenu |
+| --- | --- |
+| [`Liamoulee/RiceHub`](https://github.com/Liamoulee/RiceHub) | L’application (ce dossier). |
+| [`Liamoulee/RiceHub-Data`](https://github.com/Liamoulee/RiceHub-Data) | Les données : `rices.json` (toutes les rices et leurs infos), `README.md`, `LICENSE`. |
+
+L’application lit par défaut `Liamoulee/RiceHub-Data`. Pour que le catalogue soit visible depuis GitHub, poussez les deux dépôts :
 
 ```bash
-cd github
-git init -b main
-git add .
-git commit -m "RiceHub 1.0.0 : gestionnaire de rices Linux"
-# Crée le dépôt distant et pousse la branche main :
-gh repo create RiceHub --public --source=. --remote=origin --push
-# ou, sans GitHub CLI :
-# git remote add origin https://github.com/<compte>/RiceHub.git && git push -u origin main
+# Dépôt de l'application
+git -C github/RiceHub add -A
+git -C github/RiceHub commit -m "Lit le catalogue depuis RiceHub-Data"
+git -C github/RiceHub push
+
+# Dépôt de données
+git -C github/RiceHub-Data add -A
+git -C github/RiceHub-Data commit -m "Ajoute le catalogue rices.json"
+git -C github/RiceHub-Data push
 ```
 
-Pense à adapter le nom du dépôt et le compte dans les liens du README si tu l’héberges ailleurs que sous `zhaleff/RiceHub` (le catalogue par défaut reste `zhaleff/RiceHub`). Le fichier `.gitignore` exclut déjà les caches Python, les environnements virtuels et les fichiers temporaires.
+Si tu héberges le tout sous un autre compte, change `DEFAULT_SOURCE` dans `ricehub/config.py` (et les valeurs de repli dans `ui/app.js`), ou renseigne le dépôt dans *Paramètres → Dépôt GitHub*. Le fichier `.gitignore` exclut déjà les caches Python, les environnements virtuels et les fichiers temporaires de l’application.
 
 ---
 
@@ -340,6 +382,6 @@ Pense à adapter le nom du dépôt et le compte dans les liens du README si tu l
 - **Polices embarquées** (dans `assets/fonts/`) :
   - *Manrope* (Mikhail Sharanda) — SIL Open Font License 1.1 (`assets/fonts/OFL-Manrope.txt`) ;
   - *Instrument Serif* (Instrument, Rodrigo Fuenzalida) — SIL Open Font License 1.1 (`assets/fonts/OFL-InstrumentSerif.txt`).
-- **Catalogue et rices** : appartiennent à leurs autrices et auteurs respectifs et sont distribués via leurs dépôts d’origine. RiceHub ne fait qu’afficher l’index public [`zhaleff/RiceHub`](https://github.com/zhaleff/RiceHub) et télécharger les dépôts que vous choisissez.
+- **Catalogue et rices** : appartiennent à leurs autrices et auteurs respectifs et sont distribués via leurs dépôts d’origine. RiceHub lit l’index public [`Liamoulee/RiceHub-Data`](https://github.com/Liamoulee/RiceHub-Data) (dont les 34 rices initiales proviennent de [`zhaleff/RiceHub`](https://github.com/zhaleff/RiceHub)) et télécharge les dépôts que vous choisissez.
 - **Icônes de l’interface** : sprite SVG original dessiné pour RiceHub.
 - **Logo** : `assets/icon.svg` / `assets/icon.png`.

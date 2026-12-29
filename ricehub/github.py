@@ -15,7 +15,7 @@ from typing import Any, Callable
 
 from . import __version__
 
-USER_AGENT = f"RiceHub/{__version__} (+https://github.com/zhaleff/RiceHub)"
+USER_AGENT = f"RiceHub/{__version__} (+https://github.com/Liamoulee/RiceHub)"
 
 
 class NetworkError(Exception):
@@ -77,6 +77,7 @@ class GitHubClient:
     """
 
     API = "https://api.github.com"
+    RAW = "https://raw.githubusercontent.com"
 
     def __init__(self, token: str | None = None, timeout: float = 15.0):
         self.token = (token or "").strip()

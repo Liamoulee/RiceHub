@@ -221,5 +221,5 @@ case ":$PATH:" in
     ;;
 esac
 echo
-echo "Premier lancement : l'application télécharge le catalogue depuis GitHub (zhaleff/RiceHub)."
+echo "Premier lancement : l'application télécharge le catalogue depuis GitHub (Liamoulee/RiceHub-Data)."
 echo "Désinstallation : $SCRIPT_DIR/install.sh --uninstall --prefix \"$PREFIX\""

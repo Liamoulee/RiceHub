@@ -53,7 +53,7 @@ class ApiTests(unittest.TestCase):
         }
         self.api._catalog = {
             "rices": [self.rice],
-            "source": {"repo": "zhaleff/RiceHub", "url": "https://github.com/zhaleff/RiceHub", "count": 1, "wmCount": 1},
+            "source": {"repo": "Liamoulee/RiceHub-Data", "url": "https://github.com/Liamoulee/RiceHub-Data", "count": 1, "wmCount": 1},
         }
 
     def tearDown(self) -> None:
@@ -63,7 +63,7 @@ class ApiTests(unittest.TestCase):
     # -- bootstrap / catalog ---------------------------------------------------
     def test_bootstrap_public_shape(self) -> None:
         result = self.api.handle("app.bootstrap", {})
-        self.assertEqual(result["settings"]["source"], "zhaleff/RiceHub")
+        self.assertEqual(result["settings"]["source"], "Liamoulee/RiceHub-Data")
         self.assertEqual(result["settings"]["appVersion"], "1.0.0")
         self.assertEqual(result["targetHome"], str(self.home))
         self.assertEqual(len(result["catalog"]["rices"]), 1)
@@ -115,17 +115,17 @@ class ApiTests(unittest.TestCase):
 
     # -- settings --------------------------------------------------------------
     def test_settings_same_source_is_noop(self) -> None:
-        result = self.api.handle("settings.update", {"source": "https://github.com/zhaleff/RiceHub"})
+        result = self.api.handle("settings.update", {"source": "https://github.com/Liamoulee/RiceHub-Data"})
         self.assertFalse(result["changed"])
         self.assertEqual(len(result["catalog"]["rices"]), 1)
-        self.assertTrue(self.api.handle("settings.update", {"source": "zhaleff/RiceHub"})["changed"] is False)
+        self.assertTrue(self.api.handle("settings.update", {"source": "Liamoulee/RiceHub-Data"})["changed"] is False)
 
     def test_settings_rejects_invalid_source(self) -> None:
         with self.assertRaises(ApiError):
             self.api.handle("settings.update", {"source": "pas un depot"})
         with self.assertRaises(ApiError):
             self.api.handle("settings.update", {})
-        self.assertEqual(self.api._settings["source"], "zhaleff/RiceHub")
+        self.assertEqual(self.api._settings["source"], "Liamoulee/RiceHub-Data")
 
     def test_settings_failed_refresh_keeps_old_settings(self) -> None:
         from ricehub.catalog import CatalogError
@@ -136,7 +136,7 @@ class ApiTests(unittest.TestCase):
         with mock.patch.object(self.api.catalog_service, "refresh", side_effect=fail):
             with self.assertRaises(ApiError):
                 self.api.handle("settings.update", {"source": "autre/depot"})
-        self.assertEqual(self.api._settings["source"], "zhaleff/RiceHub")
+        self.assertEqual(self.api._settings["source"], "Liamoulee/RiceHub-Data")
         self.assertFalse(config.settings_path().exists())
 
     # -- plan / apply / restore ------------------------------------------------

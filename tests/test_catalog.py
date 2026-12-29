@@ -1,15 +1,28 @@
-"""Tests du catalogue : validation des sources et lecture du README RiceHub."""
+"""Tests du catalogue : validation des sources, rices.json, README et cache."""
 
 from __future__ import annotations
 
+import json
 import os
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from ricehub.catalog import CatalogError, CatalogService, parse_readme, parse_source
 from ricehub import config
+from ricehub.catalog import (
+    DATA_FILE,
+    FORMAT_JSON,
+    FORMAT_README,
+    README_FILE,
+    CatalogError,
+    CatalogService,
+    _FileNotFound,
+    make_rice_id,
+    parse_readme,
+    parse_rices_data,
+    parse_source,
+)
 
 SAMPLE_README = """\
 # Mon catalogue
@@ -44,22 +57,53 @@ Texte d'introduction ignoré.
 Rien à voir.
 """
 
+SAMPLE_JSON = json.dumps(
+    {
+        "version": 1,
+        "updatedAt": "2026-12-29T12:00:00Z",
+        "rices": [
+            {
+                "id": "alice-hypr",
+                "wm": "Hyprland",
+                "author": "Alice",
+                "title": "Mon bureau sombre",
+                "description": "Un thème sombre et doux pour Hyprland.",
+                "repoUrl": "https://github.com/alice/dotfiles",
+                "imageUrl": "https://exemple.test/img/a.png",
+                "pageUrl": "https://exemple.test/rice/alice",
+            },
+            {
+                "wm": "Niri",
+                "creator": "Chloé",
+                "name": "Doux",
+                "desc": "Description Niri.",
+                "repo": "https://codeberg.org/chloe/niri",
+                "screenshot": "https://exemple.test/img/n.webp",
+            },
+        ],
+    },
+    ensure_ascii=False,
+)
+
 
 class ParseSourceTests(unittest.TestCase):
     def test_accepts_slug_and_urls(self) -> None:
         for value in (
-            "zhaleff/RiceHub",
-            "zhaleff/RiceHub/",
-            "https://github.com/zhaleff/RiceHub",
-            "https://github.com/zhaleff/RiceHub/tree/main",
-            "https://www.github.com/zhaleff/RiceHub.git",
+            "Liamoulee/RiceHub-Data",
+            "Liamoulee/RiceHub-Data/",
+            "https://github.com/Liamoulee/RiceHub-Data",
+            "https://github.com/Liamoulee/RiceHub-Data/tree/main",
+            "https://www.github.com/Liamoulee/RiceHub-Data.git",
         ):
             with self.subTest(value=value):
                 parsed = parse_source(value)
-                self.assertEqual(parsed["full_name"], "zhaleff/RiceHub")
-                self.assertEqual(parsed["owner"], "zhaleff")
-                self.assertEqual(parsed["repo"], "RiceHub")
-                self.assertEqual(parsed["url"], "https://github.com/zhaleff/RiceHub")
+                self.assertEqual(parsed["full_name"], "Liamoulee/RiceHub-Data")
+                self.assertEqual(parsed["owner"], "Liamoulee")
+                self.assertEqual(parsed["repo"], "RiceHub-Data")
+                self.assertEqual(parsed["url"], "https://github.com/Liamoulee/RiceHub-Data")
+
+    def test_default_source_is_ricehub_data(self) -> None:
+        self.assertEqual(config.DEFAULT_SOURCE, "Liamoulee/RiceHub-Data")
 
     def test_rejects_invalid_sources(self) -> None:
         for value in ("", "   ", "pas un depot", "https://gitlab.com/a/b", "https://github.com/owner",
@@ -119,6 +163,106 @@ class ParseReadmeTests(unittest.TestCase):
                     parse_readme(content)
 
 
+class ParseRicesDataTests(unittest.TestCase):
+    def test_parses_object_with_rates_and_aliases(self) -> None:
+        rices = parse_rices_data(SAMPLE_JSON)
+        self.assertEqual(len(rices), 2)
+        alice = rices[0]
+        self.assertEqual(alice["id"], "alice-hypr")
+        self.assertEqual(alice["wm"], "Hyprland")
+        self.assertEqual(alice["author"], "Alice")
+        self.assertEqual(alice["label"], "Alice")
+        self.assertEqual(alice["title"], "Mon bureau sombre")
+        self.assertEqual(alice["displayTitle"], "[Hyprland] Mon bureau sombre")
+        self.assertEqual(alice["description"], "Un thème sombre et doux pour Hyprland.")
+        self.assertFalse(alice["fallbackDescription"])
+        self.assertEqual(alice["repoUrl"], "https://github.com/alice/dotfiles")
+        self.assertEqual(alice["repoFullName"], "alice/dotfiles")
+        self.assertEqual(alice["imageUrl"], "https://exemple.test/img/a.png")
+        self.assertEqual(alice["pageUrl"], "https://exemple.test/rice/alice")
+
+        chloe = rices[1]
+        self.assertEqual(chloe["author"], "Chloé")
+        self.assertEqual(chloe["title"], "Doux")
+        self.assertEqual(chloe["description"], "Description Niri.")
+        self.assertEqual(chloe["repoUrl"], "https://codeberg.org/chloe/niri")
+        self.assertIsNone(chloe["repoFullName"])
+        self.assertEqual(
+            chloe["id"],
+            make_rice_id("Niri", "Chloé", "Doux", "https://codeberg.org/chloe/niri"),
+        )
+
+    def test_accepts_bare_list_and_defaults(self) -> None:
+        raw = json.dumps([
+            {
+                "title": "Sans auteur",
+                "repoUrl": "https://github.com/owner/repo",
+                "imageUrl": "https://exemple.test/i.png",
+                "fallbackDescription": True,
+            },
+            {
+                "wm": "Sway",
+                "author": "Moi",
+                "title": "Sans image",
+                "repoUrl": "https://github.com/me/dots",
+            },
+            {"wm": "Sway", "author": "Moi", "title": "Incomplète"},
+            "pas un objet",
+        ])
+        rices = parse_rices_data(raw)
+        self.assertEqual(len(rices), 2)
+        first = rices[0]
+        self.assertEqual(first["wm"], "Other")
+        self.assertEqual(first["author"], "owner")
+        self.assertEqual(first["displayTitle"], "[Other] Sans auteur")
+        self.assertTrue(first["fallbackDescription"])
+        self.assertEqual(first["imageUrl"], "https://exemple.test/i.png")
+        second = rices[1]
+        self.assertEqual(second["title"], "Sans image")
+        self.assertIsNone(second["imageUrl"])
+
+    def test_invalid_id_generated_and_duplicates_salted(self) -> None:
+        raw = json.dumps([
+            {"id": "../evil", "wm": "Sway", "author": "A", "title": "Un", "repoUrl": "https://github.com/a/one"},
+            {"id": "same", "wm": "Sway", "author": "A", "title": "Deux", "repoUrl": "https://github.com/a/two"},
+            {"id": "same", "wm": "Sway", "author": "A", "title": "Trois", "repoUrl": "https://github.com/a/three"},
+        ])
+        rices = parse_rices_data(raw)
+        self.assertEqual(len(rices), 3)
+        self.assertEqual(rices[0]["id"], make_rice_id("Sway", "A", "Un", "https://github.com/a/one"))
+        self.assertNotIn("..", rices[0]["id"])
+        self.assertEqual(rices[1]["id"], "same")
+        self.assertNotEqual(rices[2]["id"], "same")
+        self.assertTrue(rices[2]["id"].startswith("same-"))
+
+    def test_unsafe_urls_are_rejected(self) -> None:
+        raw = json.dumps([
+            {"wm": "Sway", "author": "A", "title": "X", "repoUrl": "http://github.com/a/b", "imageUrl": "https://x.test/i.png"},
+            {"wm": "Sway", "author": "A", "title": "Y", "repoUrl": "https://github.com/a/b", "imageUrl": "javascript:alert(1)"},
+        ])
+        rices = parse_rices_data(raw)
+        self.assertEqual(len(rices), 2)
+        self.assertIsNone(rices[0]["repoUrl"])
+        self.assertEqual(rices[0]["imageUrl"], "https://x.test/i.png")
+        self.assertEqual(rices[1]["repoUrl"], "https://github.com/a/b")
+        self.assertIsNone(rices[1]["imageUrl"])
+
+    def test_invalid_documents_raise(self) -> None:
+        cases = [
+            "",
+            "   ",
+            "{bad json",
+            "[]",
+            json.dumps({"version": 1}),
+            json.dumps({"rices": [{"wm": "Sway", "author": "A"}]}),
+            json.dumps({"rices": "nope"}),
+        ]
+        for content in cases:
+            with self.subTest(content=content[:20]):
+                with self.assertRaises(CatalogError):
+                    parse_rices_data(content)
+
+
 class CatalogServiceTests(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
@@ -143,6 +287,7 @@ class CatalogServiceTests(unittest.TestCase):
         self.tmp.cleanup()
 
     def _seed_cache(self) -> None:
+        """Ancien cache (format README, sans champ format/file)."""
         now = config.now_iso()
         data = {
             "version": 1,
@@ -160,10 +305,30 @@ class CatalogServiceTests(unittest.TestCase):
         }
         config.atomic_write_json(self.cache_path, data)
 
-    def test_cached_returns_none_without_cache(self) -> None:
-        self.assertIsNone(self.service.cached("zhaleff/RiceHub"))
+    def _seed_json_cache(self) -> None:
+        now = config.now_iso()
+        data = {
+            "version": 1,
+            "sources": {
+                "Liamoulee/RiceHub-Data": {
+                    "source": "Liamoulee/RiceHub-Data",
+                    "raw": SAMPLE_JSON,
+                    "format": FORMAT_JSON,
+                    "file": DATA_FILE,
+                    "etag": 'W/"json"',
+                    "etag_kind": "api",
+                    "fetchedAt": now,
+                    "checkedAt": now,
+                    "rices": parse_rices_data(SAMPLE_JSON),
+                }
+            },
+        }
+        config.atomic_write_json(self.cache_path, data)
 
-    def test_cached_decorates_without_network(self) -> None:
+    def test_cached_returns_none_without_cache(self) -> None:
+        self.assertIsNone(self.service.cached("Liamoulee/RiceHub-Data"))
+
+    def test_cached_reads_legacy_readme_cache(self) -> None:
         self._seed_cache()
         result = self.service.cached("zhaleff/RiceHub")
         self.assertIsNotNone(result)
@@ -175,32 +340,40 @@ class CatalogServiceTests(unittest.TestCase):
         self.assertEqual(result["source"]["wmCount"], 2)  # « Other » n'est pas compté
         self.assertTrue(all(r["stars"] is None for r in result["rices"]))
 
+    def test_cached_reads_json_cache(self) -> None:
+        self._seed_json_cache()
+        result = self.service.cached("Liamoulee/RiceHub-Data")
+        self.assertIsNotNone(result)
+        assert result is not None
+        self.assertEqual(len(result["rices"]), 2)
+        self.assertEqual(result["rices"][0]["id"], "alice-hypr")
+        self.assertEqual(result["rices"][1]["author"], "Chloé")
+        self.assertEqual(result["rices"][0]["repoFullName"], "alice/dotfiles")
+
     def test_refresh_falls_back_to_cache_when_offline(self) -> None:
-        self._seed_cache()
+        self._seed_json_cache()
 
         def boom(*_args, **_kwargs):
             raise CatalogError("Impossible de joindre GitHub. Vérifie ta connexion Internet puis réessaie.")
 
-        with mock.patch.object(self.service, "_fetch_readme", side_effect=boom):
-            result = self.service.refresh("zhaleff/RiceHub")
+        with mock.patch.object(self.service, "_fetch_document", side_effect=boom):
+            result = self.service.refresh("Liamoulee/RiceHub-Data")
         self.assertTrue(result["offline"])
         self.assertTrue(result["fromCache"])
-        self.assertEqual(len(result["rices"]), 3)
+        self.assertEqual(len(result["rices"]), 2)
         self.assertIn("Impossible de joindre GitHub", result["error"] or "")
 
     def test_refresh_without_cache_and_offline_raises(self) -> None:
         def boom(*_args, **_kwargs):
             raise CatalogError("Impossible de joindre GitHub.")
 
-        with mock.patch.object(self.service, "_fetch_readme", side_effect=boom):
+        with mock.patch.object(self.service, "_fetch_document", side_effect=boom):
             with self.assertRaises(CatalogError):
-                self.service.refresh("zhaleff/RiceHub")
+                self.service.refresh("Liamoulee/RiceHub-Data")
 
-    def test_refresh_stores_readme_and_decorates_meta(self) -> None:
-        readme = SAMPLE_README
-
+    def test_refresh_stores_json_catalogue_and_decorates_meta(self) -> None:
         def fake_fetch(_client, _src, _entry, _force):
-            return readme, 'W/"abc"', "api", True, []
+            return SAMPLE_JSON, 'W/"abc"', "api", True, [], FORMAT_JSON, DATA_FILE
 
         meta = {
             "version": 1,
@@ -219,21 +392,86 @@ class CatalogServiceTests(unittest.TestCase):
             },
         }
         config.atomic_write_json(self.meta_path, meta)
-        with mock.patch.object(self.service, "_fetch_readme", side_effect=fake_fetch), \
+        with mock.patch.object(self.service, "_fetch_document", side_effect=fake_fetch), \
                 mock.patch.object(self.service, "_enrich_meta", return_value=[]):
-            result = self.service.refresh("zhaleff/RiceHub")
+            result = self.service.refresh("Liamoulee/RiceHub-Data")
         self.assertFalse(result["offline"])
         self.assertFalse(result["fromCache"])
-        self.assertTrue(result["notModified"] is False)
-        alice = [r for r in result["rices"] if r["repoFullName"] == "alice/dotfiles"]
-        self.assertEqual(len(alice), 2)
-        self.assertTrue(all(r["stars"] == 42 for r in alice))
-        self.assertTrue(all(r["pushedAt"] == "2026-01-02T03:04:05Z" for r in alice))
-        # Le README a bien été mis en cache pour un usage hors ligne.
-        cached = self.service.cached("zhaleff/RiceHub")
+        self.assertFalse(result["notModified"])
+        self.assertTrue(result["changed"])
+        self.assertEqual(len(result["rices"]), 2)
+        alice = result["rices"][0]
+        self.assertEqual(alice["stars"], 42)
+        self.assertEqual(alice["pushedAt"], "2026-01-02T03:04:05Z")
+        # Le JSON a bien été mis en cache pour un usage hors ligne.
+        cached = self.service.cached("Liamoulee/RiceHub-Data")
         assert cached is not None
-        self.assertEqual(len(cached["rices"]), 3)
-        self.assertTrue(self.cache_path.is_file())
+        self.assertEqual(len(cached["rices"]), 2)
+        cache = json.loads(self.cache_path.read_text(encoding="utf-8"))
+        entry = cache["sources"]["Liamoulee/RiceHub-Data"]
+        self.assertEqual(entry["format"], FORMAT_JSON)
+        self.assertEqual(entry["file"], DATA_FILE)
+        self.assertEqual(entry["raw"], SAMPLE_JSON)
+
+    def test_refresh_reads_legacy_readme_source(self) -> None:
+        def fake_fetch(_client, _src, _entry, _force):
+            return SAMPLE_README, 'W/"readme"', "api", True, [], FORMAT_README, README_FILE
+
+        with mock.patch.object(self.service, "_fetch_document", side_effect=fake_fetch), \
+                mock.patch.object(self.service, "_enrich_meta", return_value=[]):
+            result = self.service.refresh("zhaleff/RiceHub")
+        self.assertEqual(len(result["rices"]), 3)
+        self.assertEqual(result["rices"][0]["displayTitle"], "[Hyprland] Mon bureau sombre")
+        cache = json.loads(self.cache_path.read_text(encoding="utf-8"))
+        entry = cache["sources"]["zhaleff/RiceHub"]
+        self.assertEqual(entry["format"], FORMAT_README)
+        self.assertEqual(entry["file"], README_FILE)
+
+    def test_refresh_not_modified_uses_cache(self) -> None:
+        self._seed_json_cache()
+
+        def fake_fetch(_client, _src, _entry, _force):
+            return SAMPLE_JSON, 'W/"json"', "api", False, [], FORMAT_JSON, DATA_FILE
+
+        with mock.patch.object(self.service, "_fetch_document", side_effect=fake_fetch), \
+                mock.patch.object(self.service, "_enrich_meta", return_value=[]):
+            result = self.service.refresh("Liamoulee/RiceHub-Data")
+        self.assertTrue(result["notModified"])
+        self.assertFalse(result["changed"])
+        self.assertEqual(len(result["rices"]), 2)
+        cache = json.loads(self.cache_path.read_text(encoding="utf-8"))
+        self.assertEqual(cache["sources"]["Liamoulee/RiceHub-Data"]["etag"], 'W/"json"')
+
+    def test_fetch_document_falls_back_to_readme(self) -> None:
+        entry = None
+        seen: list[str] = []
+
+        def fake_file(_client, _src, filename, _entry, _force):
+            seen.append(filename)
+            if filename == DATA_FILE:
+                raise _FileNotFound(filename)
+            return SAMPLE_README, 'W/"r"', "raw", True, []
+
+        with mock.patch.object(self.service, "_fetch_file", side_effect=fake_file):
+            raw, etag, kind, fetched_new, warnings, fmt, filename = self.service._fetch_document(
+                mock.Mock(), parse_source("zhaleff/RiceHub"), entry, False
+            )
+        self.assertEqual(seen, [DATA_FILE, README_FILE])
+        self.assertEqual(raw, SAMPLE_README)
+        self.assertEqual((etag, kind, fetched_new, warnings), ('W/"r"', "raw", True, []))
+        self.assertEqual((fmt, filename), (FORMAT_README, README_FILE))
+
+    def test_fetch_document_reports_missing_catalogue(self) -> None:
+        def fake_file(_client, _src, filename, _entry, _force):
+            raise _FileNotFound(filename)
+
+        with mock.patch.object(self.service, "_fetch_file", side_effect=fake_file):
+            with self.assertRaises(CatalogError) as ctx:
+                self.service._fetch_document(mock.Mock(), parse_source("a/b"), None, False)
+        message = str(ctx.exception)
+        self.assertIn("a/b", message)
+        self.assertIn(DATA_FILE, message)
+        self.assertIn(README_FILE, message)
 
 
 if __name__ == "__main__":

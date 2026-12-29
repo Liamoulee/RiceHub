@@ -11,7 +11,7 @@ from typing import Any
 
 APP_NAME = "RiceHub"
 APP_VERSION = "1.0.0"
-DEFAULT_SOURCE = "zhaleff/RiceHub"
+DEFAULT_SOURCE = "Liamoulee/RiceHub-Data"
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 UI_DIR = PROJECT_DIR / "ui"
 ASSETS_DIR = PROJECT_DIR / "assets"

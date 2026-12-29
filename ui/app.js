@@ -16,7 +16,7 @@ const S = {
   bridgeReady: false,
   appVisible: false,
   bootstrap: null,
-  settings: { source: 'zhaleff/RiceHub', hasToken: false, targetHome: '', appVersion: APP_FALLBACK_VERSION },
+  settings: { source: 'Liamoulee/RiceHub-Data', hasToken: false, targetHome: '', appVersion: APP_FALLBACK_VERSION },
   state: emptyState(),
   catalog: null,
   route: { name: 'home' },
@@ -498,7 +498,7 @@ function removeToast(id) {
    Splash and app visibility
    -------------------------------------------------------------------------- */
 function splashMarkup(subtitle, source, variant = 'loading') {
-  const src = source || (S.settings && S.settings.source) || 'zhaleff/RiceHub';
+  const src = source || (S.settings && S.settings.source) || 'Liamoulee/RiceHub-Data';
   return `
     <div class="splash-inner">
       <div class="splash-glow" aria-hidden="true"></div>
@@ -523,7 +523,7 @@ function showSplashError(message) {
   els.app.classList.add('is-hidden');
   els.splash.classList.remove('is-hidden');
   els.splash.classList.add('is-visible');
-  const source = (S.settings && S.settings.source) || (S.bootstrap && S.bootstrap.settings && S.bootstrap.settings.source) || 'zhaleff/RiceHub';
+  const source = (S.settings && S.settings.source) || (S.bootstrap && S.bootstrap.settings && S.bootstrap.settings.source) || 'Liamoulee/RiceHub-Data';
   els.splash.innerHTML = `
     <div class="splash-inner splash-error">
       <img class="splash-logo splash-logo--small" src="../assets/icon.png" alt="" draggable="false">
@@ -535,7 +535,7 @@ function showSplashError(message) {
         <label class="field field--compact">
           <span class="field-label">Dépôt GitHub source</span>
           <div class="input-row">
-            <input type="text" name="source" value="${esc(source)}" placeholder="zhaleff/RiceHub" spellcheck="false" autocapitalize="off" aria-label="Dépôt GitHub source">
+            <input type="text" name="source" value="${esc(source)}" placeholder="Liamoulee/RiceHub-Data" spellcheck="false" autocapitalize="off" aria-label="Dépôt GitHub source">
             <button type="submit" class="btn btn-primary">${icon('refresh')} Réessayer</button>
           </div>
         </label>
@@ -1165,7 +1165,7 @@ function settingsView() {
               <span class="panel-ico">${icon('monitor')}</span>
               <div>
                 <h2>Source GitHub</h2>
-                <p>RiceHub lit l’index <code>README.md</code> du dépôt et le met en cache pour fonctionner hors ligne.</p>
+                <p>RiceHub lit le catalogue <code>rices.json</code> du dépôt (ou son <code>README.md</code> au format historique) et le met en cache pour fonctionner hors ligne.</p>
               </div>
             </div>
             <div class="source-card">
@@ -1177,14 +1177,14 @@ function settingsView() {
                 </div>
                 <div class="source-stats">${esc(sourceStats || 'Index GitHub externe')}</div>
               </div>
-              <button class="btn btn-secondary btn--sm" data-action="open-external" data-url="${esc(source.url || settings.sourceUrl || 'https://github.com/zhaleff/RiceHub')}">${icon('arrow-up-right')} <span>Ouvrir</span></button>
+              <button class="btn btn-secondary btn--sm" data-action="open-external" data-url="${esc(source.url || settings.sourceUrl || 'https://github.com/Liamoulee/RiceHub-Data')}">${icon('arrow-up-right')} <span>Ouvrir</span></button>
             </div>
             ${source.description ? `<p class="source-desc">${esc(source.description)}</p>` : ''}
             <form class="form" data-form="settings" autocomplete="off">
               <label class="field">
                 <span class="field-label">Dépôt GitHub</span>
-                <input type="text" name="source" value="${esc(settings.source || 'zhaleff/RiceHub')}" placeholder="zhaleff/RiceHub" spellcheck="false" autocapitalize="off" autocomplete="off">
-                <span class="field-hint">Format <code>propriétaire/dépôt</code> ou URL GitHub. Le dépôt doit contenir un README au format RiceHub (index généré entre <code>&lt;!-- RICES:START --&gt;</code> et <code>&lt;!-- RICES:END --&gt;</code>).</span>
+                <input type="text" name="source" value="${esc(settings.source || 'Liamoulee/RiceHub-Data')}" placeholder="Liamoulee/RiceHub-Data" spellcheck="false" autocapitalize="off" autocomplete="off">
+                <span class="field-hint">Format <code>propriétaire/dépôt</code> ou URL GitHub. Le dépôt doit contenir un fichier <code>rices.json</code> au format RiceHub-Data (ou un README au format historique entre <code>&lt;!-- RICES:START --&gt;</code> et <code>&lt;!-- RICES:END --&gt;</code>).</span>
               </label>
               <label class="field">
                 <span class="field-label">Jeton GitHub <span class="field-optional">optionnel</span></span>
@@ -1840,7 +1840,7 @@ async function submitSettings(form) {
   if (!source) {
     if (errorEl) {
       errorEl.hidden = false;
-      errorEl.innerHTML = `${icon('alert')}<span>Indique un dépôt GitHub, par exemple <code>zhaleff/RiceHub</code>.</span>`;
+      errorEl.innerHTML = `${icon('alert')}<span>Indique un dépôt GitHub, par exemple <code>Liamoulee/RiceHub-Data</code>.</span>`;
     }
     if (sourceInput) sourceInput.focus();
     return;

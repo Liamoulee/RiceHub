@@ -1,16 +1,20 @@
-"""Fetch and parse the RiceHub index hosted in an external GitHub repository.
+"""Fetch and parse the RiceHub catalogue hosted in an external GitHub repository.
 
-The public index is a README.md containing a generated catalogue between
-``<!-- RICES:START -->`` and ``<!-- RICES:END -->``. Each ``##`` heading is a
-window manager and each ``###`` heading is a rice pointing at its dotfiles
-repository and screenshot. No catalogue data is hardcoded in the app: every
-entry comes from GitHub and is cached locally for offline use.
+The preferred format is a ``rices.json`` file at the root of the source
+repository (for instance ``Liamoulee/RiceHub-Data``): a JSON object with a
+``rices`` array where each entry describes one rice (window manager, author,
+title, description, dotfiles URL, screenshot…). For backward compatibility,
+a README.md with the historical ``<!-- RICES:START -->`` / ``<!-- RICES:END -->``
+block is still accepted when no ``rices.json`` exists. No catalogue data is
+hardcoded in the app: every entry comes from GitHub and is cached locally for
+offline use.
 """
 
 from __future__ import annotations
 
 import hashlib
 import html
+import json
 import re
 import threading
 import unicodedata
@@ -24,13 +28,22 @@ from .github import GitHubClient, HttpError, NetworkError, parse_github_url
 
 START_MARKER = "<!-- RICES:START -->"
 END_MARKER = "<!-- RICES:END -->"
+DATA_FILE = "rices.json"
+README_FILE = "README.md"
+FORMAT_JSON = "rices-json"
+FORMAT_README = "readme"
 META_TTL_SECONDS = 6 * 3600
 META_WORKERS = 6
 META_RESERVE = 2
+_DATA_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 
 
 class CatalogError(Exception):
-    """A user-facing catalogue error (bad source, missing README, offline…)."""
+    """A user-facing catalogue error (bad source, missing rices.json, offline…)."""
+
+
+class _FileNotFound(Exception):
+    """Internal signal: the requested catalogue file does not exist upstream."""
 
 
 # ---------------------------------------------------------------------------
@@ -40,15 +53,15 @@ def parse_source(value: str) -> dict[str, str]:
     """Validate an ``owner/repo`` slug or a GitHub URL and normalize it."""
     raw = (value or "").strip()
     if not raw:
-        raise CatalogError("Indique un dépôt GitHub, par exemple « zhaleff/RiceHub ».")
+        raise CatalogError(f"Indique un dépôt GitHub, par exemple « {config.DEFAULT_SOURCE} ».")
 
     owner = repo = ""
     if "github.com" in raw.lower():
         parsed = parse_github_url(raw)
         if not parsed:
             raise CatalogError(
-                "L'adresse GitHub est invalide. Utilise par exemple « zhaleff/RiceHub » "
-                "ou « https://github.com/zhaleff/RiceHub »."
+                "L'adresse GitHub est invalide. Utilise par exemple "
+                f"« {config.DEFAULT_SOURCE} » ou « https://github.com/{config.DEFAULT_SOURCE} »."
             )
         owner, repo = parsed["owner"] or "", parsed["repo"] or ""
     else:
@@ -56,7 +69,7 @@ def parse_source(value: str) -> dict[str, str]:
         if not match:
             raise CatalogError(
                 "Format de dépôt invalide. Utilise « propriétaire/dépôt », "
-                "par exemple « zhaleff/RiceHub »."
+                f"par exemple « {config.DEFAULT_SOURCE} »."
             )
         owner, repo = match.group(1), match.group(2)
 
@@ -89,8 +102,8 @@ def _strip_html(text: str) -> str:
     return _WS_RE.sub(" ", html.unescape(_TAG_RE.sub(" ", text))).strip()
 
 
-def _https_url(value: str | None) -> str | None:
-    if not value:
+def _https_url(value: Any) -> str | None:
+    if not isinstance(value, str) or not value.strip():
         return None
     url = html.unescape(value).strip()
     try:
@@ -233,7 +246,12 @@ def parse_readme(markdown: str) -> list[dict[str, Any]]:
             "Vérifie qu'il utilise le format d'index RiceHub" + hint + "."
         )
 
-    # Guard against duplicate ids by salting collisions with the repo URL.
+    _ensure_unique_ids(rices)
+    return rices
+
+
+def _ensure_unique_ids(rices: list[dict[str, Any]]) -> None:
+    """Guard against duplicate ids by salting collisions with the repo URL."""
     seen: set[str] = set()
     for rice in rices:
         base_id = rice["id"]
@@ -244,6 +262,112 @@ def parse_readme(markdown: str) -> list[dict[str, Any]]:
                 salt = hashlib.sha1(salt.encode()).hexdigest()[:8]
                 rice["id"] = f"{base_id}-{salt}"
         seen.add(rice["id"])
+
+
+# ---------------------------------------------------------------------------
+# rices.json parsing (preferred format for RiceHub-Data)
+# ---------------------------------------------------------------------------
+def _json_text(item: dict[str, Any], keys: tuple[str, ...]) -> str:
+    for key in keys:
+        value = item.get(key)
+        if isinstance(value, str):
+            cleaned = _WS_RE.sub(" ", value).strip()
+            if cleaned:
+                return cleaned
+    return ""
+
+
+def _json_url(item: dict[str, Any], keys: tuple[str, ...]) -> str | None:
+    for key in keys:
+        value = _https_url(item.get(key))
+        if value:
+            return value
+    return None
+
+
+def _normalize_data_rice(item: dict[str, Any]) -> dict[str, Any] | None:
+    repo_url = _json_url(item, ("repoUrl", "repo_url", "repository", "github", "githubUrl", "repo"))
+    image_url = _json_url(item, ("imageUrl", "image_url", "screenshot", "thumbnail", "image"))
+    page_url = _json_url(item, ("pageUrl", "page_url", "galleryUrl", "page"))
+    if page_url == image_url:
+        page_url = None
+    if not repo_url and not image_url:
+        return None
+
+    wm = _json_text(item, ("wm", "windowManager", "window_manager")) or "Other"
+    github = parse_github_url(repo_url) if repo_url else None
+    repo_full_name = github["full_name"] if github else None
+    author = _json_text(item, ("author", "creator", "auteur", "createdBy"))
+    if not author:
+        author = (github.get("owner") if github else None) or "Anonyme"
+    title = _json_text(item, ("title", "name", "nom"))
+    if not title:
+        title = author
+    description = _json_text(item, ("description", "desc", "summary"))
+    fallback = item.get("fallbackDescription")
+    fallback_description = fallback if isinstance(fallback, bool) else False
+
+    explicit_id = item.get("id")
+    if (
+        isinstance(explicit_id, str)
+        and _DATA_ID_RE.match(explicit_id.strip())
+        and ".." not in explicit_id
+    ):
+        rice_id = explicit_id.strip()
+    else:
+        rice_id = make_rice_id(wm, author, title, repo_url)
+
+    return {
+        "id": rice_id,
+        "wm": wm,
+        "author": author,
+        "label": author,
+        "title": title,
+        "displayTitle": display_title(wm, title),
+        "description": description,
+        "fallbackDescription": fallback_description,
+        "repoUrl": repo_url,
+        "repoFullName": repo_full_name,
+        "imageUrl": image_url,
+        "pageUrl": page_url,
+    }
+
+
+def parse_rices_data(raw: str) -> list[dict[str, Any]]:
+    """Parse a RiceHub-Data ``rices.json`` document into rice dictionaries."""
+    if not isinstance(raw, str) or not raw.strip():
+        raise CatalogError("Le fichier rices.json du dépôt est vide.")
+    try:
+        payload = json.loads(raw)
+    except ValueError as exc:
+        raise CatalogError("Le fichier rices.json du dépôt n'est pas un JSON valide.") from exc
+
+    if isinstance(payload, list):
+        items = payload
+    elif isinstance(payload, dict) and isinstance(payload.get("rices"), list):
+        items = payload["rices"]
+    elif isinstance(payload, dict) and isinstance(payload.get("items"), list):
+        items = payload["items"]
+    else:
+        raise CatalogError(
+            "Le fichier rices.json doit contenir un objet avec une liste « rices » "
+            "(ou directement une liste de rices)."
+        )
+
+    rices: list[dict[str, Any]] = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        rice = _normalize_data_rice(item)
+        if rice:
+            rices.append(rice)
+
+    if not rices:
+        raise CatalogError(
+            "Aucun rice valide trouvé dans rices.json. Vérifie que chaque entrée contient "
+            "au moins un titre, un dépôt (repoUrl) ou une capture (imageUrl)."
+        )
+    _ensure_unique_ids(rices)
     return rices
 
 
@@ -359,20 +483,46 @@ class CatalogService:
                 return None
 
     # -- network ---------------------------------------------------------------
-    def _fetch_readme(
+    @staticmethod
+    def _entry_raw(entry: dict[str, Any] | None) -> str | None:
+        if not isinstance(entry, dict):
+            return None
+        for key in ("raw", "readme"):
+            value = entry.get(key)
+            if isinstance(value, str):
+                return value
+        return None
+
+    @classmethod
+    def _entry_file(cls, entry: dict[str, Any] | None) -> str:
+        if not isinstance(entry, dict):
+            return ""
+        value = entry.get("file")
+        if isinstance(value, str) and value:
+            return value
+        return README_FILE if cls._entry_raw(entry) is not None else ""
+
+    def _fetch_file(
         self,
         client: GitHubClient,
         src: dict[str, str],
+        filename: str,
         entry: dict[str, Any] | None,
         force: bool,
     ) -> tuple[str, str | None, str, bool, list[str]]:
         warnings: list[str] = []
         owner, repo = src["owner"], src["repo"]
-        cached_kind = (entry or {}).get("etag_kind")
-        cached_etag = (entry or {}).get("etag")
+        same_file = self._entry_file(entry) == filename
+        cached_raw = self._entry_raw(entry) if same_file else None
+        cached_kind = (entry or {}).get("etag_kind") if same_file else None
+        cached_etag = (entry or {}).get("etag") if same_file else None
+        quoted_name = urllib.parse.quote(filename)
 
         if client.api_allowed(reserve=1):
-            api_url = f"{GitHubClient.API}/repos/{urllib.parse.quote(owner)}/{urllib.parse.quote(repo)}/readme"
+            api_url = (
+                f"{GitHubClient.API}/repos/{urllib.parse.quote(owner)}/"
+                f"{urllib.parse.quote(repo)}/contents/{quoted_name}"
+            )
             etag = cached_etag if (cached_kind == "api" and not force) else None
             try:
                 response = client.get_text(
@@ -383,16 +533,13 @@ class CatalogService:
                     timeout=12.0,
                 )
                 if response.not_modified:
-                    if entry and isinstance(entry.get("readme"), str):
-                        return entry["readme"], etag or response.etag, "api", False, warnings
+                    if cached_raw is not None:
+                        return cached_raw, etag or response.etag, "api", False, warnings
                 elif response.text is not None:
                     return response.text, response.etag, "api", True, warnings
             except HttpError as exc:
                 if exc.status == 404:
-                    raise CatalogError(
-                        f"README.md introuvable dans « {src['full_name']} ». "
-                        "Vérifie que le dépôt existe, qu'il est public et qu'il contient un README."
-                    ) from exc
+                    raise _FileNotFound(filename) from exc
                 if exc.status == 401:
                     warnings.append("Jeton GitHub invalide : lecture publique utilisée à la place.")
                 elif exc.status in (403, 429):
@@ -404,25 +551,55 @@ class CatalogService:
                     "Impossible de joindre GitHub. Vérifie ta connexion Internet puis réessaie."
                 ) from exc
 
-        raw_url = f"https://raw.githubusercontent.com/{urllib.parse.quote(owner)}/{urllib.parse.quote(repo)}/HEAD/README.md"
+        raw_url = (
+            f"{GitHubClient.RAW}/{urllib.parse.quote(owner)}/"
+            f"{urllib.parse.quote(repo)}/HEAD/{quoted_name}"
+        )
         etag = cached_etag if (cached_kind == "raw" and not force) else None
         try:
             response = client.get_text(raw_url, accept="text/plain", etag=etag, api=False, timeout=12.0)
-            if response.not_modified and entry and isinstance(entry.get("readme"), str):
-                return entry["readme"], etag or response.etag, "raw", False, warnings
+            if response.not_modified and cached_raw is not None:
+                return cached_raw, etag or response.etag, "raw", False, warnings
             if response.text is not None:
                 return response.text, response.etag, "raw", True, warnings
             raise CatalogError("Réponse vide reçue depuis GitHub.")
         except HttpError as exc:
             if exc.status == 404:
-                raise CatalogError(
-                    f"README.md introuvable dans « {src['full_name']} ». "
-                    "Vérifie que le dépôt existe, qu'il est public et qu'il contient un README."
-                ) from exc
+                raise _FileNotFound(filename) from exc
             raise CatalogError(f"GitHub a refusé la requête (HTTP {exc.status}). Réessaie plus tard.") from exc
         except NetworkError as exc:
             raise CatalogError(
                 "Impossible de joindre GitHub. Vérifie ta connexion Internet puis réessaie."
+            ) from exc
+
+    def _fetch_document(
+        self,
+        client: GitHubClient,
+        src: dict[str, str],
+        entry: dict[str, Any] | None,
+        force: bool,
+    ) -> tuple[str, str | None, str, bool, list[str], str, str]:
+        """Fetch rices.json, falling back to README.md for legacy sources."""
+        warnings: list[str] = []
+        try:
+            raw, etag, etag_kind, fetched_new, file_warnings = self._fetch_file(
+                client, src, DATA_FILE, entry, force
+            )
+            warnings.extend(file_warnings)
+            return raw, etag, etag_kind, fetched_new, warnings, FORMAT_JSON, DATA_FILE
+        except _FileNotFound:
+            pass
+        try:
+            raw, etag, etag_kind, fetched_new, file_warnings = self._fetch_file(
+                client, src, README_FILE, entry, force
+            )
+            warnings.extend(file_warnings)
+            return raw, etag, etag_kind, fetched_new, warnings, FORMAT_README, README_FILE
+        except _FileNotFound as exc:
+            raise CatalogError(
+                f"Aucun catalogue trouvé dans « {src['full_name']} » : ni {DATA_FILE} ni {README_FILE}. "
+                f"Vérifie que le dépôt existe, qu'il est public et qu'il contient {DATA_FILE} "
+                "(format RiceHub-Data)."
             ) from exc
 
     def _enrich_meta(self, client: GitHubClient, wanted: list[str], meta: dict[str, Any]) -> list[str]:
@@ -551,8 +728,10 @@ class CatalogService:
             client = GitHubClient(token=token, timeout=12.0)
             warnings: list[str] = []
             try:
-                readme, etag, etag_kind, fetched_new, readme_warnings = self._fetch_readme(client, src, entry, force)
-                warnings.extend(readme_warnings)
+                raw, etag, etag_kind, fetched_new, fetch_warnings, fmt, filename = self._fetch_document(
+                    client, src, entry, force
+                )
+                warnings.extend(fetch_warnings)
             except CatalogError as exc:
                 if entry is not None and isinstance(entry.get("rices"), list) and entry.get("rices"):
                     cached_response = self._response(
@@ -563,24 +742,33 @@ class CatalogService:
 
             now = config.now_iso()
             changed = False
-            if fetched_new or entry is None:
-                base_rices = parse_readme(readme)
+            if fetched_new or entry is None or self._entry_file(entry) != filename:
+                base_rices = parse_rices_data(raw) if fmt == FORMAT_JSON else parse_readme(raw)
+                previous = cache["sources"].get(full)
+                if (
+                    not isinstance(previous, dict)
+                    or self._entry_raw(previous) != raw
+                    or previous.get("format") != fmt
+                ):
+                    changed = True
                 entry = {
                     "source": full,
-                    "readme": readme,
+                    "raw": raw,
+                    "format": fmt,
+                    "file": filename,
                     "etag": etag,
                     "etag_kind": etag_kind,
                     "fetchedAt": now,
                     "checkedAt": now,
                     "rices": base_rices,
                 }
-                if not cache["sources"].get(full) or cache["sources"][full].get("readme") != readme:
-                    changed = True
                 cache["sources"][full] = entry
             else:
                 entry["checkedAt"] = now
                 if etag:
                     entry["etag"] = etag
+                entry["format"] = fmt
+                entry["file"] = filename
                 cache["sources"][full] = entry
 
             base_rices = entry.get("rices") or []
