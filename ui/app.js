@@ -7,7 +7,7 @@
    repository configured in settings.
    ========================================================================== */
 
-const APP_FALLBACK_VERSION = '1.0.0';
+const APP_FALLBACK_VERSION = '0.2';
 const REFRESH_AGE_MS = 15 * 60 * 1000;
 const CAROUSEL_INTERVAL_MS = 7500;
 const emptyState = () => ({ favorites: [], downloads: {}, applied: {}, backups: [] });
@@ -19,6 +19,7 @@ const S = {
   settings: { source: 'Liamoulee/RiceHub-Data', hasToken: false, targetHome: '', appVersion: APP_FALLBACK_VERSION },
   state: emptyState(),
   catalog: null,
+  theme: 'sombre',
   route: { name: 'home' },
   catalogFilter: { query: '', sort: 'recent' },
   carouselIndex: 0,
@@ -46,6 +47,11 @@ function esc(value) {
     .replace(/'/g, '&#39;');
 }
 
+function t(key) {
+  if (window.__ricehubI18n && window.__ricehubI18n.t) return window.__ricehubI18n.t(key);
+  return key;
+}
+
 function icon(name, extraClass = '') {
   return `<svg class="icon ${extraClass}" aria-hidden="true" focusable="false"><use href="#i-${name}"></use></svg>`;
 }
@@ -69,9 +75,9 @@ function hashStr(value) {
 }
 
 function fmtDateTime(iso) {
-  if (!iso) return '—';
+  if (!iso) return t('—');
   const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '—';
+  if (Number.isNaN(date.getTime())) return t('—');
   try {
     return new Intl.DateTimeFormat('fr-FR', {
       day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
@@ -82,9 +88,9 @@ function fmtDateTime(iso) {
 }
 
 function fmtShortDate(iso) {
-  if (!iso) return '—';
+  if (!iso) return t('—');
   const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '—';
+  if (Number.isNaN(date.getTime())) return t('—');
   try {
     return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }).format(date);
   } catch (err) {
@@ -446,17 +452,17 @@ function onDownloadProgress(progress) {
 }
 
 function progressLabel(progress) {
-  if (!progress) return 'Préparation…';
+  if (!progress) return t('Préparation…');
   if (progress.phase === 'download') {
     const received = Number(progress.received) || 0;
     const total = Number(progress.total) || 0;
     if (total > 0) return `Téléchargement depuis GitHub… ${fmtBytes(received)} / ${fmtBytes(total)}`;
     return received > 0 ? `Téléchargement depuis GitHub… ${fmtBytes(received)}` : 'Connexion à GitHub…';
   }
-  if (progress.phase === 'clone') return 'Récupération des fichiers avec Git…';
+  if (progress.phase === 'clone') return t('Récupération des fichiers avec Git…');
   if (progress.phase === 'extract') return 'Extraction de l\'archive…';
-  if (progress.phase === 'done') return 'Finalisation…';
-  return 'Préparation du téléchargement…';
+  if (progress.phase === 'done') return t('Finalisation…');
+  return t('Préparation du téléchargement…');
 }
 
 /* --------------------------------------------------------------------------
@@ -528,20 +534,20 @@ function showSplashError(message) {
     <div class="splash-inner splash-error">
       <img class="splash-logo splash-logo--small" src="../assets/icon.png" alt="" draggable="false">
       <div class="splash-word splash-word--small">RiceHub</div>
-      <div class="error-badge">${icon('cloud-off')} Catalogue indisponible</div>
-      <h1>Impossible de charger les rices</h1>
+      <div class="error-badge">${icon('cloud-off')} ${t('Catalogue indisponible')}</div>
+      <h1>${t('Impossible de charger les rices')}</h1>
       <p class="splash-error-msg">${esc(message)}</p>
       <form class="splash-form" data-form="splash-source" autocomplete="off">
         <label class="field field--compact">
-          <span class="field-label">Dépôt GitHub source</span>
+          <span class="field-label">${t('Dépôt GitHub source')}</span>
           <div class="input-row">
             <input type="text" name="source" value="${esc(source)}" placeholder="Liamoulee/RiceHub-Data" spellcheck="false" autocapitalize="off" aria-label="Dépôt GitHub source">
-            <button type="submit" class="btn btn-primary">${icon('refresh')} Réessayer</button>
+            <button type="submit" class="btn btn-primary">${icon('refresh')} ${t('Réessayer')}</button>
           </div>
         </label>
       </form>
-      <button class="text-link splash-retry" data-action="retry">Réessayer avec la source actuelle</button>
-      <p class="splash-hint">Vérifie ta connexion Internet et le nom du dépôt (format <code>propriétaire/dépôt</code>).</p>
+      <button class="text-link splash-retry" data-action="retry">${t('Réessayer avec la source actuelle')}</button>
+      <p class="splash-hint">Vérifie ta connexion Internet et le nom du dépôt (format <code>${t('propriétaire/dépôt')}</code>).</p>
     </div>`;
 }
 
@@ -627,9 +633,9 @@ async function refreshCatalog({ force = false, userInitiated = false, background
       }
     }
     if (catalog.offline) {
-      if (!wasOffline || userInitiated) toast(catalog.error || 'Mode hors ligne : le catalogue en cache est utilisé.', 'warning');
+      if (!wasOffline || userInitiated) toast(catalog.error || t('Mode hors ligne : le catalogue en cache est utilisé.'), 'warning');
     } else if (userInitiated) {
-      toast(catalog.notModified ? 'Le catalogue est déjà à jour.' : 'Catalogue actualisé depuis GitHub.', 'success');
+      toast(catalog.notModified ? t('Le catalogue est déjà à jour.') : t('Catalogue actualisé depuis GitHub.'), 'success');
     }
   } catch (err) {
     S.refreshing = false;
@@ -653,14 +659,28 @@ function renderRefreshButtons() {
   });
 }
 
+const THEMES = ['sombre', 'clair', 'noir-profond', 'violet'];
+
+function applyTheme(theme) {
+  if (!THEMES.includes(theme)) theme = 'sombre';
+  S.theme = theme;
+  document.documentElement.classList.remove(...THEMES.map((name) => `theme--${name}`));
+  document.documentElement.classList.add(`theme--${theme}`);
+  try {
+    localStorage.setItem('ricehub-theme', theme);
+  } catch (err) {
+    /* stockage indisponible : le thème reste en mémoire */
+  }
+}
+
 /* --------------------------------------------------------------------------
    Sidebar
    -------------------------------------------------------------------------- */
 function syncInfo() {
-  if (S.refreshing) return { cls: 'is-syncing', label: 'Synchronisation…', title: 'Synchronisation avec GitHub en cours' };
-  if (S.catalog && S.catalog.offline) return { cls: 'is-offline', label: 'Hors ligne', title: (S.catalog.error || 'Mode hors ligne') + ' — clique pour réessayer' };
-  if (S.catalog) return { cls: 'is-ok', label: 'À jour', title: `Dernière synchronisation : ${fmtDateTime(S.catalog.checkedAt || S.catalog.fetchedAt)}` };
-  return { cls: '', label: '—', title: 'Aucune donnée' };
+  if (S.refreshing) return { cls: 'is-syncing', label: t('Synchronisation…'), title: t('Synchronisation avec GitHub en cours') };
+  if (S.catalog && S.catalog.offline) return { cls: 'is-offline', label: t('Hors ligne'), title: (S.catalog.error || t('Mode hors ligne')) + ' — clique pour réessayer' };
+  if (S.catalog) return { cls: 'is-ok', label: t('À jour'), title: `Dernière synchronisation : ${fmtDateTime(S.catalog.checkedAt || S.catalog.fetchedAt)}` };
+  return { cls: '', label: t('—'), title: t('Aucune donnée') };
 }
 
 function renderSidebar() {
@@ -693,28 +713,28 @@ function renderSidebar() {
     <nav class="side-scroll" aria-label="Catalogue">
       <button class="nav-item ${route.name === 'all' ? 'is-active' : ''}" data-action="nav" data-route="all" ${route.name === 'all' ? 'aria-current="page"' : ''}>
         <span class="nav-ico">${icon('grid')}</span>
-        <span class="nav-label">Voir tout</span>
+        <span class="nav-label">${t('Voir tout')}</span>
         <span class="nav-count">${total}</span>
       </button>
       <div class="side-group">
-        <div class="side-eyebrow">Window managers</div>
+        <div class="side-eyebrow">${t('Window managers')}</div>
         <div class="wm-list">${wmHtml}</div>
       </div>
     </nav>
     <div class="side-bottom">
       <button class="nav-item ${route.name === 'downloads' ? 'is-active' : ''}" data-action="nav" data-route="downloads" ${route.name === 'downloads' ? 'aria-current="page"' : ''}>
         <span class="nav-ico">${icon('download')}</span>
-        <span class="nav-label">Téléchargés</span>
+        <span class="nav-label">${t('Téléchargés')}</span>
         ${dlCount > 0 ? `<span class="nav-badge">${dlCount}</span>` : ''}
       </button>
       <button class="nav-item ${route.name === 'favorites' ? 'is-active' : ''}" data-action="nav" data-route="favorites" ${route.name === 'favorites' ? 'aria-current="page"' : ''}>
         <span class="nav-ico">${icon('heart')}</span>
-        <span class="nav-label">Favoris</span>
+        <span class="nav-label">${t('Favoris')}</span>
         ${favCount > 0 ? `<span class="nav-badge nav-badge--pink">${favCount}</span>` : ''}
       </button>
       <button class="nav-item ${route.name === 'settings' ? 'is-active' : ''}" data-action="nav" data-route="settings" ${route.name === 'settings' ? 'aria-current="page"' : ''}>
         <span class="nav-ico">${icon('sliders')}</span>
-        <span class="nav-label">Paramètres</span>
+        <span class="nav-label">${t('Paramètres')}</span>
       </button>
       <div class="side-foot">
         <button class="sync-chip ${sync.cls}" data-action="refresh" title="${esc(sync.title)}" aria-label="${esc(sync.label)}" ${S.refreshing ? 'disabled' : ''}>
@@ -744,13 +764,13 @@ function downloadButton(rice, context) {
   const busy = S.busy.has(busyKey);
   const compact = context === 'card' || context === 'row';
   const done = st.downloaded && context === 'card';
-  let label = 'Télécharger';
-  if (busy) label = 'Téléchargement…';
-  else if (done) label = 'Téléchargé';
-  else if (st.downloaded) label = 'Télécharger à nouveau';
+  let label = t('Télécharger');
+  if (busy) label = t('Téléchargement…');
+  else if (done) label = t('Téléchargé');
+  else if (st.downloaded) label = t('Télécharger à nouveau');
   const leading = busy ? '<span class="spinner" aria-hidden="true"></span>' : icon(done ? 'check' : 'download');
   const classes = ['btn', 'btn-secondary', compact ? 'btn--sm' : '', done ? 'is-done' : ''].filter(Boolean).join(' ');
-  return `<button class="${classes}" data-action="download" data-id="${esc(rice.id)}" ${(busy || applyBusy || done) ? 'disabled' : ''} title="${done ? 'Rice déjà téléchargé' : esc(label)}">
+  return `<button class="${classes}" data-action="download" data-id="${esc(rice.id)}" ${(busy || applyBusy || done) ? 'disabled' : ''} title="${done ? t('Rice déjà téléchargé') : esc(label)}">
       ${leading}<span class="btn-label">${esc(label)}</span>
     </button>`;
 }
@@ -761,10 +781,10 @@ function applyButton(rice, context) {
   const busy = S.busy.has(busyKey);
   const downloadBusy = S.busy.has(`download:${rice.id}`);
   const compact = context === 'card' || context === 'row';
-  const label = busy ? 'Préparation…' : (st.applied ? 'Réappliquer' : 'Appliquer');
+  const label = busy ? t('Préparation…') : (st.applied ? t('Réappliquer') : t('Appliquer'));
   const leading = busy ? '<span class="spinner" aria-hidden="true"></span>' : icon(st.applied ? 'rotate' : 'zap');
   const classes = ['btn', 'btn-primary', compact ? 'btn--sm' : '', context === 'modal' ? 'btn--lg' : ''].filter(Boolean).join(' ');
-  return `<button class="${classes}" data-action="apply" data-id="${esc(rice.id)}" ${(busy || downloadBusy) ? 'disabled' : ''} title="${st.applied ? 'Réappliquer cette configuration' : 'Appliquer cette configuration'}">
+  return `<button class="${classes}" data-action="apply" data-id="${esc(rice.id)}" ${(busy || downloadBusy) ? 'disabled' : ''} title="${st.applied ? t('Réappliquer cette configuration') : t('Appliquer cette configuration')}">
       ${leading}<span class="btn-label">${esc(label)}</span>
     </button>`;
 }
@@ -783,7 +803,7 @@ function starMarkup(rice) {
 
 function riceCard(rice, { variant = 'grid' } = {}) {
   const st = riceState(rice.id);
-  const favLabel = st.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris';
+  const favLabel = st.favorite ? t('Retirer des favoris') : t('Ajouter aux favoris');
   const metaExtra = [
     typeof rice.stars === 'number' ? `<span class="meta-sep">·</span>${starMarkup(rice)}` : '',
     variant === 'grid' && rice.pushedAt ? `<span class="meta-sep">·</span><span class="meta-date" title="Dernière mise à jour du dépôt">${icon('clock')} ${esc(fmtShortDate(rice.pushedAt))}</span>` : '',
@@ -829,8 +849,8 @@ function renderBanner() {
   if (S.catalog && S.catalog.offline) {
     els.banner.innerHTML = `<div class="offline-banner" role="status">
         ${icon('cloud-off')}
-        <span><strong>Mode hors ligne.</strong> Catalogue en cache du ${esc(fmtDateTime(S.catalog.fetchedAt || S.catalog.checkedAt))}${S.catalog.error ? ' — ' + esc(S.catalog.error) : ''}</span>
-        <button class="btn btn-secondary btn--sm" data-action="refresh" ${S.refreshing ? 'disabled' : ''}>${icon('refresh')} Réessayer</button>
+        <span><strong>${t('Mode hors ligne.')}</strong> Catalogue en cache du ${esc(fmtDateTime(S.catalog.fetchedAt || S.catalog.checkedAt))}${S.catalog.error ? ' — ' + esc(S.catalog.error) : ''}</span>
+        <button class="btn btn-secondary btn--sm" data-action="refresh" ${S.refreshing ? 'disabled' : ''}>${icon('refresh')} ${t('Réessayer')}</button>
       </div>`;
   } else {
     els.banner.innerHTML = '';
@@ -842,7 +862,7 @@ function heroStageMarkup(featured) {
   const index = Math.max(0, Math.min(S.carouselIndex, featured.length - 1));
   const rice = featured[index];
   const st = riceState(rice.id);
-  const favLabel = st.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris';
+  const favLabel = st.favorite ? t('Retirer des favoris') : t('Ajouter aux favoris');
   return `
     <div class="hero-slide" data-slide-index="${index}">
       <button class="hero-media" data-action="open-rice" data-id="${esc(rice.id)}" aria-label="Voir la fiche de ${esc(rice.displayTitle)}">
@@ -871,8 +891,8 @@ function heroDotsMarkup(featured) {
 function heroSectionMarkup() {
   const featured = featuredList();
   if (!featured.length) {
-    return `<section class="hero hero--empty"><div class="hero-head"><div></div><h1 class="hero-title">Top du mois</h1><div></div></div>
-        ${emptyBlock({ iconName: 'cloud-off', title: 'Aucun rice à afficher', text: 'Actualise la source GitHub dans les paramètres pour charger le catalogue.', actionLabel: 'Ouvrir les paramètres', actionAttrs: 'data-action="nav" data-route="settings"' })}
+    return `<section class="hero hero--empty"><div class="hero-head"><div></div><h1 class="hero-title">${t('Top du mois')}</h1><div></div></div>
+        ${emptyBlock({ iconName: 'cloud-off', title: 'Aucun rice à afficher', text: 'Actualise la source GitHub dans les paramètres pour charger le catalogue.', actionLabel: t('Ouvrir les paramètres'), actionAttrs: 'data-action="nav" data-route="settings"' })}
       </section>`;
   }
   const sourceLabel = S.catalog && S.catalog.source ? S.catalog.source.repo : 'GitHub';
@@ -880,7 +900,7 @@ function heroSectionMarkup() {
     <section class="hero" aria-label="Sélection du mois">
       <div class="hero-head">
         <div class="hero-kicker"><span class="kicker-dot" aria-hidden="true"></span>Sélection <span class="kicker-sep">·</span> ${esc(monthLabel())}</div>
-        <h1 class="hero-title">Top du mois</h1>
+        <h1 class="hero-title">${t('Top du mois')}</h1>
         <div class="hero-tools">
           <span class="hero-source" title="Index chargé depuis GitHub">${icon('code')} <span>${esc(sourceLabel)}</span></span>
           <button class="icon-btn js-refresh-btn" data-action="refresh" aria-label="Actualiser depuis GitHub" title="Actualiser depuis GitHub" ${S.refreshing ? 'disabled' : ''}>${icon('refresh', S.refreshing ? 'icon--spin' : '')}</button>
@@ -926,13 +946,13 @@ function homeView() {
     ${heroSectionMarkup()}
     <section class="recent-section" aria-label="Rices les plus récents">
       <div class="section-head section-head--center">
-        <div class="section-kicker">Dernières mises à jour</div>
-        <h2 class="section-title">Les plus récents</h2>
+        <div class="section-kicker">${t('Dernières mises à jour')}</div>
+        <h2 class="section-title">${t('Les plus récents')}</h2>
         <button class="text-link section-link" data-action="nav" data-route="all">Voir tout ${icon('arrow-right')}</button>
       </div>
       ${recent.length
         ? `<div class="recent-grid">${recent.map((rice) => riceCard(rice, { variant: 'home' })).join('')}</div>`
-        : emptyBlock({ iconName: 'sparkles', title: 'Rien pour le moment', text: 'Le catalogue GitHub ne contient aucun rice.', actionLabel: 'Voir les paramètres', actionAttrs: 'data-action="nav" data-route="settings"' })}
+        : emptyBlock({ iconName: 'sparkles', title: 'Rien pour le moment', text: 'Le catalogue GitHub ne contient aucun rice.', actionLabel: t('Voir les paramètres'), actionAttrs: 'data-action="nav" data-route="settings"' })}
     </section>`;
 }
 
@@ -960,14 +980,14 @@ function catalogToolsMarkup() {
       <span class="sr-only">Trier par</span>
       <select id="catalog-sort" aria-label="Trier les rices">
         <option value="recent" ${S.catalogFilter.sort === 'recent' ? 'selected' : ''}>Plus récents</option>
-        <option value="stars" ${S.catalogFilter.sort === 'stars' ? 'selected' : ''}>Plus étoilés</option>
-        <option value="az" ${S.catalogFilter.sort === 'az' ? 'selected' : ''}>A → Z</option>
-        <option value="wm" ${S.catalogFilter.sort === 'wm' ? 'selected' : ''}>Par window manager</option>
+        <option value="stars" ${S.catalogFilter.sort === 'stars' ? 'selected' : ''}>${t('Plus étoilés')}</option>
+        <option value="az" ${S.catalogFilter.sort === 'az' ? 'selected' : ''}>${t('A → Z')}</option>
+        <option value="wm" ${S.catalogFilter.sort === 'wm' ? 'selected' : ''}>${t('Par window manager')}</option>
       </select>
       ${icon('chev-down')}
     </label>
     <button class="btn btn-secondary btn--icon-label js-refresh-btn" data-action="refresh" title="Actualiser depuis GitHub" ${S.refreshing ? 'disabled' : ''}>
-      ${icon('refresh', S.refreshing ? 'icon--spin' : '')} <span class="btn-label">Actualiser</span>
+      ${icon('refresh', S.refreshing ? 'icon--spin' : '')} <span class="btn-label">${t('Actualiser')}</span>
     </button>`;
 }
 
@@ -986,7 +1006,7 @@ function catalogView() {
     : `Tout l’index GitHub${sourceRepo ? ' · ' + sourceRepo : ''} — ${plural(total, 'rice', 'rices')}, ${groups.length ? plural(groups.length, 'window manager', 'window managers') : 'aucun window manager'}.`;
 
   const chips = [
-    { key: 'all', label: 'Tous', count: total },
+    { key: 'all', label: t('Tous'), count: total },
     ...groups.map((g) => ({ key: g.wm, label: g.wm, count: g.count })),
   ].map((chip) => {
     const active = (chip.key === 'all' && wm === 'all') || chip.key === wm;
@@ -997,7 +1017,7 @@ function catalogView() {
 
   return `
     <section class="page catalog-page">
-      ${pageHeaderMarkup({ kicker: 'Catalogue GitHub', titleHtml, subtitle, tools: catalogToolsMarkup() })}
+      ${pageHeaderMarkup({ kicker: t('Catalogue GitHub'), titleHtml, subtitle, tools: catalogToolsMarkup() })}
       <div class="chip-row" role="group" aria-label="Filtrer par window manager">${chips}</div>
       <div id="catalog-grid" class="rice-grid">${visible.length ? visible.map((rice) => riceCard(rice, { variant: 'grid' })).join('') : catalogNoResultsMarkup()}</div>
     </section>`;
@@ -1009,7 +1029,7 @@ function catalogNoResultsMarkup() {
   const where = wm !== 'all' ? ` dans ${wm}` : '';
   return `<div class="empty-state empty-state--inline">
       <div class="empty-ico">${icon('search')}</div>
-      <h3>Aucun rice trouvé</h3>
+      <h3>${t('Aucun rice trouvé')}</h3>
       <p>${query ? `Rien ne correspond à « ${esc(query)} »${esc(where)}.` : `Aucun rice${esc(where)} pour le moment.`}</p>
       ${query ? '<button class="btn btn-secondary" data-action="clear-search">Effacer la recherche</button>' : ''}
     </div>`;
@@ -1087,9 +1107,9 @@ function downloadRowMarkup({ id, entry, rice }) {
       </div>
       <div class="download-actions">
         ${applyButton(rice, 'row')}
-        <button class="btn btn-secondary btn--sm" data-action="open-folder" data-id="${esc(id)}">${icon('folder-open')} <span>Ouvrir le dossier</span></button>
-        ${backup && backup.status === 'active' ? `<button class="btn btn-ghost btn--sm" data-action="ask-restore" data-backup="${esc(backup.id)}" data-from="downloads">${icon('rotate')} <span>Restaurer</span></button>` : ''}
-        <button class="btn btn-ghost btn--sm" data-action="open-rice" data-id="${esc(id)}">${icon('info')} <span>Détails</span></button>
+        <button class="btn btn-secondary btn--sm" data-action="open-folder" data-id="${esc(id)}">${icon('folder-open')} <span>${t('Ouvrir le dossier')}</span></button>
+        ${backup && backup.status === 'active' ? `<button class="btn btn-ghost btn--sm" data-action="ask-restore" data-backup="${esc(backup.id)}" data-from="downloads">${icon('rotate')} <span>${t('Restaurer')}</span></button>` : ''}
+        <button class="btn btn-ghost btn--sm" data-action="open-rice" data-id="${esc(id)}">${icon('info')} <span>${t('Détails')}</span></button>
       </div>
     </article>`;
 }
@@ -1099,7 +1119,7 @@ function downloadsView() {
   return `
     <section class="page downloads-page">
       ${pageHeaderMarkup({
-        kicker: 'Bibliothèque locale',
+        kicker: t('Bibliothèque locale'),
         titleHtml: `Téléchargés <span class="title-count">${rows.length}</span>`,
         subtitle: 'Les dépôts sont enregistrés dans ton dossier de données. Applique-les quand tu veux, puis restaure l’état précédent en un clic.',
         tools: `<button class="btn btn-secondary" data-action="nav" data-route="all">${icon('grid')} Explorer le catalogue</button>`,
@@ -1113,7 +1133,7 @@ function downloadsView() {
 function backupListMarkup() {
   const backups = (S.state.backups || []).slice().sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
   if (!backups.length) {
-    return `<div class="mini-empty">${icon('shield')}<p>Aucune sauvegarde pour le moment. Une sauvegarde est créée automatiquement avant chaque application.</p></div>`;
+    return `<div class="mini-empty">${icon('shield')}<p>${t('Aucune sauvegarde pour le moment. Une sauvegarde est créée automatiquement avant chaque application.')}</p></div>`;
   }
   const shown = backups.slice(0, 8);
   return `<div class="backup-list">
@@ -1123,7 +1143,7 @@ function backupListMarkup() {
             <span class="backup-ico">${icon(active ? 'shield' : 'rotate')}</span>
             <div class="backup-info">
               <div class="backup-title">${esc(backup.riceTitle || 'Sauvegarde')}</div>
-              <div class="backup-meta">${esc(fmtDateTime(backup.createdAt))} · ${plural(Number(backup.fileCount) || 0, 'fichier', 'fichiers')}${backup.restoredAt ? ' · restaurée le ' + esc(fmtDateTime(backup.restoredAt)) : ''}</div>
+              <div class="backup-meta">${esc(fmtDateTime(backup.createdAt))} · ${plural(Number(backup.fileCount) || 0, t('fichier'), t('fichiers'))}${backup.restoredAt ? ' · restaurée le ' + esc(fmtDateTime(backup.restoredAt)) : ''}</div>
             </div>
             <span class="status-pill ${active ? 'status-pill--ok' : 'status-pill--muted'}">${active ? 'Active' : 'Restaurée'}</span>
             ${active ? `<button class="btn btn-secondary btn--sm" data-action="ask-restore" data-backup="${esc(backup.id)}" data-from="settings">${icon('rotate')} Restaurer</button>` : ''}
@@ -1141,7 +1161,7 @@ function settingsView() {
   const warnings = (catalog && catalog.warnings) || [];
   let rateLine = '';
   if (rate && typeof rate.remaining === 'number') {
-    rateLine = `<div class="data-row"><span>Limite API GitHub</span><span>${rate.remaining}${rate.limit ? ' / ' + rate.limit : ''} requêtes restantes${rate.authenticated ? ' · jeton actif' : ''}</span></div>`;
+    rateLine = `<div class="data-row"><span>${t('Limite API GitHub')}</span><span>${rate.remaining}${rate.limit ? ' / ' + rate.limit : ''} requêtes restantes${rate.authenticated ? ' · jeton actif' : ''}</span></div>`;
   }
   const sourceStats = [
     source.count != null ? plural(source.count, 'rice', 'rices') : null,
@@ -1153,8 +1173,8 @@ function settingsView() {
   return `
     <section class="page settings-page">
       ${pageHeaderMarkup({
-        kicker: 'Configuration',
-        titleHtml: 'Paramètres',
+        kicker: t('Configuration'),
+        titleHtml: t('Paramètres'),
         subtitle: 'Choisis le dépôt GitHub qui alimente RiceHub, gère tes données locales et restaure tes sauvegardes.',
         tools: `<button class="btn btn-secondary js-refresh-btn" data-action="refresh" ${S.refreshing ? 'disabled' : ''}>${icon('refresh', S.refreshing ? 'icon--spin' : '')} <span class="btn-label">Actualiser l’index</span></button>`,
       })}
@@ -1164,39 +1184,39 @@ function settingsView() {
             <div class="panel-head">
               <span class="panel-ico">${icon('monitor')}</span>
               <div>
-                <h2>Source GitHub</h2>
-                <p>RiceHub lit l’index léger <code>rices.json</code> du dépôt (nom, description et URL des captures) et ne télécharge les configurations qu’au moment où tu cliques sur <em>Télécharger</em> ou <em>Appliquer</em>. Le catalogue est mis en cache pour fonctionner hors ligne.</p>
+                <h2>${t('Source GitHub')}</h2>
+                <p>RiceHub lit l’index léger <code>rices.json</code> du dépôt (nom, description et URL des captures) et ne télécharge les configurations qu’au moment où tu cliques sur <em>${t('Télécharger')}</em> ou <em>${t('Appliquer')}</em>. Le catalogue est mis en cache pour fonctionner hors ligne.</p>
               </div>
             </div>
             <div class="source-card">
               <span class="source-mark">${icon('code')}</span>
               <div class="source-info">
                 <div class="source-name-row">
-                  <span class="source-name">${esc(source.repo || settings.source || '—')}</span>
+                  <span class="source-name">${esc(source.repo || settings.source || t('—'))}</span>
                   ${source.stars != null ? `<span class="stars-inline">${icon('star', 'icon--fill')} ${esc(fmtStars(source.stars))}</span>` : ''}
                 </div>
-                <div class="source-stats">${esc(sourceStats || 'Index GitHub externe')}</div>
+                <div class="source-stats">${esc(sourceStats || t('Index GitHub externe'))}</div>
               </div>
-              <button class="btn btn-secondary btn--sm" data-action="open-external" data-url="${esc(source.url || settings.sourceUrl || 'https://github.com/Liamoulee/RiceHub-Data')}">${icon('arrow-up-right')} <span>Ouvrir</span></button>
+              <button class="btn btn-secondary btn--sm" data-action="open-external" data-url="${esc(source.url || settings.sourceUrl || 'https://github.com/Liamoulee/RiceHub-Data')}">${icon('arrow-up-right')} <span>${t('Ouvrir')}</span></button>
             </div>
             ${source.description ? `<p class="source-desc">${esc(source.description)}</p>` : ''}
             <form class="form" data-form="settings" autocomplete="off">
               <label class="field">
                 <span class="field-label">Dépôt GitHub</span>
                 <input type="text" name="source" value="${esc(settings.source || 'Liamoulee/RiceHub-Data')}" placeholder="Liamoulee/RiceHub-Data" spellcheck="false" autocapitalize="off" autocomplete="off">
-                <span class="field-hint">Format <code>propriétaire/dépôt</code> ou URL GitHub. Le dépôt doit contenir un index <code>rices.json</code> au format RiceHub-Data (ou, au choix, des dossiers <code>&lt;window-manager&gt;/&lt;rice&gt;/rice.json</code> ou un README au format historique).</span>
+                <span class="field-hint">Format <code>${t('propriétaire/dépôt')}</code> ou URL GitHub. Le dépôt doit contenir un index <code>rices.json</code> au format RiceHub-Data (ou, au choix, des dossiers <code>&lt;window-manager&gt;/&lt;rice&gt;/rice.json</code> ou un README au format historique).</span>
               </label>
               <label class="field">
-                <span class="field-label">Jeton GitHub <span class="field-optional">optionnel</span></span>
+                <span class="field-label">${t('Jeton GitHub')}<span class="field-optional">${t('Optionnel')}</span></span>
                 <div class="input-affix">
-                  <input type="password" name="token" placeholder="${settings.hasToken ? 'Jeton enregistré — laisse vide pour le conserver' : 'ghp_… ou github_pat_…'}" autocomplete="new-password" spellcheck="false" aria-label="Jeton GitHub">
-                  ${settings.hasToken ? `<span class="token-saved">${icon('check')} Enregistré</span>` : ''}
+                  <input type="password" name="token" placeholder="${settings.hasToken ? t('Jeton enregistré — laisse vide pour le conserver') : 'ghp_… ou github_pat_…'}" autocomplete="new-password" spellcheck="false" aria-label="Jeton GitHub">
+                  ${settings.hasToken ? `<span class="token-saved">${icon('check')} ${t('Enregistré')}</span>` : ''}
                 </div>
                 <span class="field-hint">Utile pour les dépôts privés et pour éviter la limite de 60 requêtes/heure de l’API GitHub. Stocké uniquement dans <code>~/.config/ricehub/settings.json</code>, lisible par toi seul.</span>
               </label>
-              ${settings.hasToken ? `<label class="checkline"><input type="checkbox" name="clearToken"><span>Supprimer le jeton enregistré</span></label>` : ''}
+              ${settings.hasToken ? `<label class="checkline"><input type="checkbox" name="clearToken"><span>${t('Supprimer le jeton enregistré')}</span></label>` : ''}
               <div class="form-actions">
-                <button type="submit" class="btn btn-primary" id="settings-submit" ${S.settingsBusy ? 'disabled' : ''}>${S.settingsBusy ? '<span class="spinner" aria-hidden="true"></span> Synchronisation…' : 'Enregistrer et synchroniser'}</button>
+                <button type="submit" class="btn btn-primary" id="settings-submit" ${S.settingsBusy ? 'disabled' : ''}>${S.settingsBusy ? '<span class="spinner" aria-hidden="true"></span> Synchronisation…' : t('Enregistrer et synchroniser')}</button>
               </div>
               <div id="settings-error" class="form-error" role="alert" hidden></div>
             </form>
@@ -1205,32 +1225,59 @@ function settingsView() {
             <div class="panel-head">
               <span class="panel-ico">${icon('shield')}</span>
               <div>
-                <h2>Comment l’application fonctionne</h2>
-                <p>Une application locale, transparente et réversible.</p>
+                <h2>${t('Comment l’application fonctionne')}</h2>
+                <p>${t('Une application locale, transparente et réversible.')}</p>
               </div>
             </div>
             <ul class="info-list">
-              <li>${icon('download')}<span><strong>Télécharger</strong> copie l’archive du dépôt GitHub dans <code>~/.local/share/ricehub/downloads/</code> sans toucher à ta configuration.</span></li>
-              <li>${icon('zap')}<span><strong>Appliquer</strong> détecte les dossiers <code>.config</code>, les dotfiles et les configs de window manager, puis les copie dans ton dossier personnel.</span></li>
-              <li>${icon('rotate')}<span><strong>Restaurer</strong> remet en place les fichiers sauvegardés automatiquement avant chaque application.</span></li>
-              <li>${icon('terminal')}<span>Les scripts d’installation des dépôts (<code>install.sh</code>, etc.) ne sont <strong>jamais exécutés</strong> automatiquement.</span></li>
+              <li>${icon('download')}<span><strong>${t('Télécharger')}</strong> copie l’archive du dépôt GitHub dans <code>~/.local/share/ricehub/downloads/</code> sans toucher à ta configuration.</span></li>
+              <li>${icon('zap')}<span><strong>${t('Appliquer')}</strong> détecte les dossiers <code>.config</code>, les dotfiles et les configs de window manager, puis les copie dans ton dossier personnel.</span></li>
+              <li>${icon('rotate')}<span><strong>${t('Restaurer')}</strong> remet en place les fichiers sauvegardés automatiquement avant chaque application.</span></li>
+              <li>${icon('terminal')}<span>Les scripts d’installation des dépôts (<code>install.sh</code>, etc.) ne sont <strong>${t('jamais exécutés')}</strong> ${t('automatiquement.')}</span></li>
             </ul>
           </section>
         </div>
         <div class="settings-col">
           <section class="panel">
             <div class="panel-head">
+              <span class="panel-ico">${icon('sliders')}</span>
+              <div>
+                <h2>${t('Thème')}</h2>
+                <p>Choisis l'apparence de l'interface. Enregistré localement.</p>
+              </div>
+            </div>
+            <div class="theme-options">
+              ${THEMES.map((name) => `<button class="btn btn--sm ${name === S.theme ? 'is-active' : ''}" data-action="set-theme" data-theme="${name}">${name}</button>`)}
+            </div>
+          </section>
+          <section class="panel">
+            <div class="panel-head">
+              <span class="panel-ico">${icon('code')}</span>
+              <div>
+                <h2>${t('Langue')}</h2>
+                <p>Choisis la langue de l'interface. Détectée automatiquement au premier lancement.</p>
+              </div>
+            </div>
+            <div class="theme-options">
+              ${['fr', 'en', 'es', 'ru', 'de'].map((name) => {
+                const current = window.__ricehubI18n && window.__ricehubI18n.getLang ? window.__ricehubI18n.getLang() : 'fr';
+                return `<button class="btn btn--sm ${name === current ? 'is-active' : ''}" data-action="set-lang" data-lang="${name}">${name}</button>`;
+              })}
+            </div>
+          </section>
+          <section class="panel">
+            <div class="panel-head">
               <span class="panel-ico">${icon('folder')}</span>
               <div>
-                <h2>Données locales</h2>
+                <h2>${t('Données locales')}</h2>
                 <p>Emplacements utilisés par RiceHub sur cette machine.</p>
               </div>
             </div>
             <div class="data-list">
-              <div class="data-row"><span>Cibles d’application</span><code title="${esc(settings.targetHome || '')}">${esc(shortPath(settings.targetHome || '—'))}</code></div>
-              <div class="data-row"><span>Données &amp; téléchargements</span><code title="${esc(settings.dataDir || '')}">${esc(shortPath(settings.dataDir || '—'))}</code></div>
-              <div class="data-row"><span>Dernière synchronisation</span><span>${catalog ? esc(fmtDateTime(catalog.checkedAt || catalog.fetchedAt)) : '—'}</span></div>
-              ${catalog && catalog.fetchedAt ? `<div class="data-row"><span>Index GitHub daté du</span><span>${esc(fmtDateTime(catalog.fetchedAt))}</span></div>` : ''}
+              <div class="data-row"><span>${t('Cibles d’application')}</span><code title="${esc(settings.targetHome || '')}">${esc(shortPath(settings.targetHome || t('—')))}</code></div>
+              <div class="data-row"><span>Données &amp; téléchargements</span><code title="${esc(settings.dataDir || '')}">${esc(shortPath(settings.dataDir || t('—')))}</code></div>
+              <div class="data-row"><span>Dernière synchronisation</span><span>${catalog ? esc(fmtDateTime(catalog.checkedAt || catalog.fetchedAt)) : t('—')}</span></div>
+              ${catalog && catalog.fetchedAt ? `<div class="data-row"><span>${t('Index GitHub daté du')}</span><span>${esc(fmtDateTime(catalog.fetchedAt))}</span></div>` : ''}
               ${rateLine}
             </div>
             <div class="panel-actions">
@@ -1243,8 +1290,8 @@ function settingsView() {
             <div class="panel-head">
               <span class="panel-ico">${icon('rotate')}</span>
               <div>
-                <h2>Sauvegardes</h2>
-                <p>Chaque « Appliquer » crée un point de restauration.</p>
+                <h2>${t('Sauvegardes')}</h2>
+                <p>${t('Chaque « Appliquer » crée un point de restauration.')}</p>
               </div>
             </div>
             ${backupListMarkup()}
@@ -1319,7 +1366,7 @@ function statusBannerMarkup(rice) {
   if (st.applied && st.appliedInfo) {
     return `<div class="status-banner status-banner--ok">
         <span class="status-banner-ico">${icon('check-circle')}</span>
-        <div><strong>Appliqué le ${esc(fmtDateTime(st.appliedInfo.appliedAt))}</strong><span>${plural(Number(st.appliedInfo.fileCount) || 0, 'fichier copié', 'fichiers copiés')} · sauvegarde <code>${esc(st.appliedInfo.backupId || '—')}</code></span></div>
+        <div><strong>Appliqué le ${esc(fmtDateTime(st.appliedInfo.appliedAt))}</strong><span>${plural(Number(st.appliedInfo.fileCount) || 0, 'fichier copié', 'fichiers copiés')} · sauvegarde <code>${esc(st.appliedInfo.backupId || t('—'))}</code></span></div>
       </div>`;
   }
   if (st.downloaded && st.download) {
@@ -1333,7 +1380,7 @@ function statusBannerMarkup(rice) {
 
 function detailModalMarkup(rice) {
   const st = riceState(rice.id);
-  const favLabel = st.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris';
+  const favLabel = st.favorite ? t('Retirer des favoris') : t('Ajouter aux favoris');
   const hasRepo = !!rice.repoUrl;
   const pageUrl = rice.pageUrl || null;
   const desc = rice.description || '';
@@ -1362,16 +1409,16 @@ function detailModalMarkup(rice) {
         ${hasRepo
           ? `<button class="repo-link" data-action="open-external" data-url="${esc(rice.repoUrl)}" title="Ouvrir le dépôt dans le navigateur">
               <span class="repo-ico">${icon('code')}</span>
-              <span class="repo-text"><span class="repo-label">Dépôt source</span><span class="repo-url">${esc(prettyRepo(rice.repoUrl))}</span></span>
+              <span class="repo-text"><span class="repo-label">${t('Dépôt source')}</span><span class="repo-url">${esc(prettyRepo(rice.repoUrl))}</span></span>
               ${icon('arrow-up-right')}
             </button>`
           : (!rice.configUrl
-            ? `<div class="inline-note">${icon('info')}<div><p>Ce rice n’a pas de configurations téléchargeables dans RiceHub-Data. Consulte sa fiche ou sa galerie pour l’installer manuellement.</p></div></div>`
+            ? `<div class="inline-note">${icon('info')}<div><p>${t('Ce rice n’a pas de configurations téléchargeables dans RiceHub-Data. Consulte sa fiche ou sa galerie pour l’installer manuellement.')}</p></div></div>`
             : '')}
         ${rice.configUrl
           ? `<button class="repo-link" data-action="open-external" data-url="${esc(rice.configUrl)}" title="Ouvrir le dossier de la rice dans RiceHub-Data">
               <span class="repo-ico">${icon('folder-open')}</span>
-              <span class="repo-text"><span class="repo-label">Fichiers hébergés</span><span class="repo-url">${esc(prettyRepo(rice.configUrl))}</span></span>
+              <span class="repo-text"><span class="repo-label">${t('Fichiers hébergés')}</span><span class="repo-url">${esc(prettyRepo(rice.configUrl))}</span></span>
               ${icon('arrow-up-right')}
             </button>`
           : ''}
@@ -1387,7 +1434,7 @@ function detailModalMarkup(rice) {
           </div>` : ''}
         <div class="safety-note">
           ${icon('shield')}
-          <p><strong>Locale et réversible.</strong> RiceHub copie les fichiers de config dans <code>~/.config</code> et ton dossier personnel, après avoir sauvegardé ceux qui existent. Les scripts du dépôt ne sont jamais exécutés.</p>
+          <p><strong>${t('Locale et réversible.')}</strong> RiceHub copie les fichiers de config dans <code>~/.config</code> et ton dossier personnel, après avoir sauvegardé ceux qui existent. Les scripts du dépôt ne sont jamais exécutés.</p>
         </div>
       </div>
     </div>`;
@@ -1402,7 +1449,7 @@ function applyLoadingMarkup(modal) {
         <span class="loading-ring"></span>
         <img src="../assets/icon.png" alt="" draggable="false">
       </div>
-      <div class="flow-kicker" id="apply-loading-phase">${modal.downloadRequired ? 'Téléchargement depuis GitHub' : 'Analyse du dépôt'}</div>
+      <div class="flow-kicker" id="apply-loading-phase">${modal.downloadRequired ? t('Téléchargement depuis GitHub') : t('Analyse du dépôt')}</div>
       <h2 class="flow-title">Préparation de <span class="serif-accent">${esc(title)}</span></h2>
       <p class="flow-sub" id="apply-loading-status">${esc(modal.status || 'Analyse des fichiers de configuration…')}</p>
       <div class="progress-track progress-track--indeterminate" aria-hidden="true"><span></span></div>
@@ -1417,9 +1464,9 @@ function planItemMarkup(plan, item) {
       <span class="plan-file-ico">${icon(iconName)}</span>
       <div class="plan-paths">
         <div class="plan-source" title="${esc(src)}"><span class="plan-from">${esc(src)}</span><span class="plan-arrow" aria-hidden="true">→</span><span class="plan-to">${esc(item.target)}</span></div>
-        <div class="plan-sub">${plural(Number(item.files) || 0, 'fichier', 'fichiers')} · ${esc(fmtBytes(item.bytes))}</div>
+        <div class="plan-sub">${plural(Number(item.files) || 0, t('fichier'), t('fichiers'))} · ${esc(fmtBytes(item.bytes))}</div>
       </div>
-      <span class="plan-pill ${item.conflict ? 'plan-pill--replace' : 'plan-pill--new'}">${item.conflict ? `${icon('rotate')} ${item.conflicts > 1 ? item.conflicts + ' remplacés' : 'remplacé'}` : 'nouveau'}</span>
+      <span class="plan-pill ${item.conflict ? 'plan-pill--replace' : 'plan-pill--new'}">${item.conflict ? `${icon('rotate')} ${item.conflicts > 1 ? item.conflicts + ' remplacés' : t('remplacé')}` : t('nouveau')}</span>
     </div>`;
 }
 
@@ -1431,18 +1478,18 @@ function applyConfirmMarkup(modal) {
   const files = Number(plan.fileCount) || 0;
   const warnings = (plan.warnings || []).filter(Boolean);
   const replaceText = conflicts > 0
-    ? `${plural(conflicts, 'fichier existant sera sauvegardé', 'fichiers existants seront sauvegardés')} puis remplacé${conflicts > 1 ? 's' : ''}.`
-    : 'Aucun fichier existant ne sera écrasé.';
+    ? `${plural(conflicts, t('fichier existant sera sauvegardé'), t('fichiers existants seront sauvegardés'))} puis remplacé${conflicts > 1 ? 's' : ''}.`
+    : t('Aucun fichier existant ne sera écrasé.');
   return `
     <div class="modal modal--flow" role="dialog" aria-modal="true" aria-labelledby="apply-title">
       <button class="modal-close" data-action="modal-close" aria-label="Fermer" title="Annuler" ${modal.busy ? 'disabled' : ''}>${icon('x')}</button>
       <div class="flow-icon flow-icon--apply">${icon('zap')}</div>
       <div class="flow-kicker">Application</div>
-      <h2 class="flow-title" id="apply-title">Appliquer <span class="serif-accent">${esc(title)}</span> ?</h2>
-      <p class="flow-sub">${plural(files, 'fichier sera copié', 'fichiers seront copiés')} dans <code>${esc(shortPath(S.settings.targetHome || '~'))}</code>. ${esc(replaceText)}</p>
+      <h2 class="flow-title" id="apply-title">${t('Appliquer')}<span class="serif-accent">${esc(title)}</span> ?</h2>
+      <p class="flow-sub">${plural(files, t('fichier sera copié'), t('fichiers seront copiés'))} dans <code>${esc(shortPath(S.settings.targetHome || '~'))}</code>. ${esc(replaceText)}</p>
       <div class="plan-summary">
-        <div><strong>${files}</strong><span>fichiers</span></div>
-        <div><strong>${conflicts}</strong><span>remplacés</span></div>
+        <div><strong>${files}</strong><span>${t('fichiers')}</span></div>
+        <div><strong>${conflicts}</strong><span>${t('remplacés')}</span></div>
         <div><strong>${esc(fmtBytes(plan.totalBytes))}</strong><span>taille</span></div>
       </div>
       <div class="plan-list" tabindex="0" aria-label="Fichiers qui seront copiés">
@@ -1450,7 +1497,7 @@ function applyConfirmMarkup(modal) {
       </div>
       ${warnings.length ? `<div class="plan-warnings">${warnings.map((w) => `<div class="plan-warning">${icon('alert')}<span>${esc(w)}</span></div>`).join('')}</div>` : ''}
       <div class="flow-actions">
-        <button class="btn btn-secondary btn--lg" data-action="modal-close" ${modal.busy ? 'disabled' : ''}>Annuler</button>
+        <button class="btn btn-secondary btn--lg" data-action="modal-close" ${modal.busy ? 'disabled' : ''}>${t('Annuler')}</button>
         <button class="btn btn-primary btn--lg" data-action="apply-confirm" ${modal.busy ? 'disabled' : ''}>
           ${modal.busy ? '<span class="spinner" aria-hidden="true"></span> Application en cours…' : `${icon('check')} Appliquer maintenant`}
         </button>
@@ -1470,12 +1517,12 @@ function applyEmptyMarkup(modal) {
       <button class="modal-close" data-action="modal-close" aria-label="Fermer" title="Fermer">${icon('x')}</button>
       <div class="flow-icon flow-icon--neutral">${icon('package')}</div>
       <div class="flow-kicker">Analyse terminée</div>
-      <h2 class="flow-title" id="empty-title">Aucune config reconnue</h2>
+      <h2 class="flow-title" id="empty-title">${t('Aucune config reconnue')}</h2>
       <p class="flow-sub">${esc(title)} a bien été téléchargé, mais RiceHub n’a pas trouvé de dossier <code>.config</code>, de dotfiles ou de configuration de window manager à la racine du dépôt.</p>
       <div class="plan-warnings plan-warnings--single">${plan.warnings.map((w) => `<div class="plan-warning">${icon('info')}<span>${esc(w)}</span></div>`).join('')}</div>
       <p class="flow-foot flow-foot--left">${icon('folder')} Le dépôt complet reste disponible dans <code>${esc(shortPath((riceState(modal.id).download || {}).path || ''))}</code>.</p>
       <div class="flow-actions">
-        <button class="btn btn-secondary btn--lg" data-action="modal-close">Fermer</button>
+        <button class="btn btn-secondary btn--lg" data-action="modal-close">${t('Fermer')}</button>
         <button class="btn btn-secondary btn--lg" data-action="open-folder" data-id="${esc(modal.id)}">${icon('folder-open')} Ouvrir le dossier</button>
         ${hasRepo ? `<button class="btn btn-primary btn--lg" data-action="open-external" data-url="${esc(rice.repoUrl)}">${icon('arrow-up-right')} Voir le dépôt</button>` : ''}
       </div>
@@ -1491,8 +1538,8 @@ function errorModalMarkup(modal) {
       <h2 class="flow-title" id="error-title">${esc(modal.title || 'L’opération n’a pas abouti')}</h2>
       <p class="flow-sub">${esc(modal.error || 'Erreur inconnue.')}</p>
       <div class="flow-actions">
-        <button class="btn btn-secondary btn--lg" data-action="modal-close">Fermer</button>
-        ${modal.id ? `<button class="btn btn-primary btn--lg" data-action="apply" data-id="${esc(modal.id)}">${icon('refresh')} Réessayer</button>` : ''}
+        <button class="btn btn-secondary btn--lg" data-action="modal-close">${t('Fermer')}</button>
+        ${modal.id ? `<button class="btn btn-primary btn--lg" data-action="apply" data-id="${esc(modal.id)}">${icon('refresh')} ${t('Réessayer')}</button>` : ''}
       </div>
     </div>`;
 }
@@ -1512,14 +1559,14 @@ function applySuccessMarkup(modal) {
     <div class="modal modal--flow modal--success" role="dialog" aria-modal="true" aria-labelledby="success-title">
       <button class="modal-close" data-action="modal-close" aria-label="Fermer" title="Fermer">${icon('x')}</button>
       <div class="success-mark" aria-hidden="true">${icon('check')}</div>
-      <div class="flow-kicker flow-kicker--success">Terminé</div>
-      <h2 class="flow-title" id="success-title"><span class="serif-accent">${esc(title)}</span> est appliqué</h2>
+      <div class="flow-kicker flow-kicker--success">${t('Terminé')}</div>
+      <h2 class="flow-title" id="success-title"><span class="serif-accent">${esc(title)}</span>${t('est appliqué')}</h2>
       <p class="flow-sub">${plural(Number(result.fileCount) || 0, 'fichier copié', 'fichiers copiés')} · ${plural(Number(result.replacedCount) || 0, 'fichier sauvegardé', 'fichiers sauvegardés')} · ${plural(Number(result.createdCount) || 0, 'nouveau fichier', 'nouveaux fichiers')}.</p>
       <div class="result-card">
         <div class="result-block">
           <div class="result-label">${icon('folder')} Fichiers appliqués</div>
           <div class="result-targets">
-            ${shownItems.map((item) => `<div class="result-target"><span>${esc(item.target)}</span><small>${plural(Number(item.files) || 0, 'fichier', 'fichiers')}${item.conflict ? ' · remplacé' : ''}</small></div>`).join('')}
+            ${shownItems.map((item) => `<div class="result-target"><span>${esc(item.target)}</span><small>${plural(Number(item.files) || 0, t('fichier'), t('fichiers'))}${item.conflict ? ' · remplacé' : ''}</small></div>`).join('')}
             ${hiddenItems > 0 ? `<div class="result-more">+ ${plural(hiddenItems, 'autre dossier', 'autres dossiers')}</div>` : ''}
           </div>
         </div>
@@ -1528,10 +1575,10 @@ function applySuccessMarkup(modal) {
           <div class="result-backup"><code>${esc(backupId)}</code><small>Créée le ${esc(fmtDateTime(result.appliedAt))}${Number(result.replacedCount) > 0 ? ' — restauration possible à tout moment' : ' — aucun fichier existant remplacé'}.</small></div>
         </div>
       </div>
-      <div class="next-step">${icon('info')}<p><strong>Dernière étape :</strong> redémarre ton gestionnaire de fenêtres ou ta session pour charger la configuration. Les polices, paquets et scripts du dépôt restent à installer manuellement si besoin.</p></div>
+      <div class="next-step">${icon('info')}<p><strong>${t('Dernière étape :')}</strong> redémarre ton gestionnaire de fenêtres ou ta session pour charger la configuration. Les polices, paquets et scripts du dépôt restent à installer manuellement si besoin.</p></div>
       <div class="flow-actions">
         ${canRestore ? `<button class="btn btn-secondary btn--lg" data-action="ask-restore" data-backup="${esc(backupId)}" data-from="success" ${modal.busy ? 'disabled' : ''}>${icon('rotate')} Restaurer l’état précédent</button>` : ''}
-        <button class="btn btn-primary btn--lg" data-action="modal-close">Terminer</button>
+        <button class="btn btn-primary btn--lg" data-action="modal-close">${t('Terminer')}</button>
       </div>
     </div>`;
 }
@@ -1543,15 +1590,15 @@ function restoreConfirmMarkup(modal) {
     <div class="modal modal--flow modal--compact" role="dialog" aria-modal="true" aria-labelledby="restore-title">
       <button class="modal-close" data-action="modal-close" aria-label="Fermer" title="Annuler" ${modal.busy ? 'disabled' : ''}>${icon('x')}</button>
       <div class="flow-icon flow-icon--neutral">${icon('rotate')}</div>
-      <div class="flow-kicker">Restauration</div>
+      <div class="flow-kicker">${t('Restauration')}</div>
       <h2 class="flow-title" id="restore-title">Restaurer l’état précédent ?</h2>
       <p class="flow-sub">Les fichiers appliqués par <strong>${esc(title)}</strong> seront retirés et ceux qui existaient avant seront remis à leur place. Les modifications que tu as faites depuis seront écrasées.</p>
       <div class="plan-summary plan-summary--two">
-        <div><strong>${esc(fmtShortDate(backup.createdAt))}</strong><span>sauvegarde du</span></div>
-        <div><strong>${plural(Number(backup.fileCount) || 0, 'fichier', 'fichiers')}</strong><span>à restaurer</span></div>
+        <div><strong>${esc(fmtShortDate(backup.createdAt))}</strong><span>${t('sauvegarde du')}</span></div>
+        <div><strong>${plural(Number(backup.fileCount) || 0, t('fichier'), t('fichiers'))}</strong><span>${t('à restaurer')}</span></div>
       </div>
       <div class="flow-actions">
-        <button class="btn btn-secondary btn--lg" data-action="modal-close" ${modal.busy ? 'disabled' : ''}>Annuler</button>
+        <button class="btn btn-secondary btn--lg" data-action="modal-close" ${modal.busy ? 'disabled' : ''}>${t('Annuler')}</button>
         <button class="btn btn-primary btn--lg" data-action="restore-confirm" ${modal.busy ? 'disabled' : ''}>${modal.busy ? '<span class="spinner" aria-hidden="true"></span> Restauration…' : `${icon('rotate')} Oui, restaurer`}</button>
       </div>
       <p class="flow-foot">${icon('shield')} La sauvegarde reste conservée dans le dossier des sauvegardes.</p>
@@ -1570,11 +1617,11 @@ function restoreSuccessMarkup(modal) {
     <div class="modal modal--flow modal--compact modal--success" role="dialog" aria-modal="true" aria-labelledby="restore-success-title">
       <button class="modal-close" data-action="modal-close" aria-label="Fermer" title="Fermer">${icon('x')}</button>
       <div class="success-mark" aria-hidden="true">${icon('rotate')}</div>
-      <div class="flow-kicker flow-kicker--success">Restauration terminée</div>
-      <h2 class="flow-title" id="restore-success-title">L’état précédent est restauré</h2>
+      <div class="flow-kicker flow-kicker--success">${t('Restauration terminée')}</div>
+      <h2 class="flow-title" id="restore-success-title">${t('L’état précédent est restauré')}</h2>
       <p class="flow-sub">${esc(summary)}. Redémarre ton gestionnaire de fenêtres ou ta session pour que les changements soient pris en compte.</p>
       <div class="flow-actions">
-        <button class="btn btn-primary btn--lg" data-action="modal-close">Fermer</button>
+        <button class="btn btn-primary btn--lg" data-action="modal-close">${t('Fermer')}</button>
       </div>
     </div>`;
 }
@@ -1666,7 +1713,7 @@ function closeModal(force = false) {
    Operations
    -------------------------------------------------------------------------- */
 function openDetail(id) {
-  if (!findRice(id)) { toast('Ce rice est introuvable.', 'error'); return; }
+  if (!findRice(id)) { toast(t('Ce rice est introuvable.'), 'error'); return; }
   openModal({ type: 'detail', id });
 }
 
@@ -1684,7 +1731,7 @@ async function toggleFavorite(id) {
     renderSidebar();
     if (S.modal && S.modal.type === 'detail') renderModal();
     else renderView({ preserveScroll: true });
-    toast(!current ? 'Ajouté aux favoris.' : 'Retiré des favoris.', 'success', 2200);
+    toast(!current ? t('Ajouté aux favoris.') : t('Retiré des favoris.'), 'success', 2200);
   } catch (err) {
     toast(err.message, 'error');
   }
@@ -1740,7 +1787,7 @@ async function startApply(id) {
     }
   } catch (err) {
     S.busy.delete(`apply:${id}`);
-    S.modal = { type: 'error', kicker: 'Préparation impossible', title: 'Impossible de préparer l’application', error: err.message, id };
+    S.modal = { type: 'error', kicker: t('Préparation impossible'), title: 'Impossible de préparer l’application', error: err.message, id };
   }
   renderSidebar();
   renderView({ preserveScroll: true });
@@ -1766,7 +1813,7 @@ async function confirmApply() {
     S.busy.delete(`apply:${id}`);
     S.modal = {
       type: 'error',
-      kicker: 'Application interrompue',
+      kicker: t('Application interrompue'),
       title: 'L’application n’a pas abouti',
       error: err.message,
       id,
@@ -1783,8 +1830,8 @@ async function confirmApply() {
 function askRestore(backupId, from) {
   if (!backupId) return;
   const backup = (S.state.backups || []).find((b) => b.id === backupId);
-  if (!backup) { toast('Sauvegarde introuvable.', 'error'); return; }
-  if (backup.status !== 'active') { toast('Cette sauvegarde a déjà été restaurée.', 'info'); return; }
+  if (!backup) { toast(t('Sauvegarde introuvable.'), 'error'); return; }
+  if (backup.status !== 'active') { toast(t('Cette sauvegarde a déjà été restaurée.'), 'info'); return; }
   const current = S.modal;
   const returnModal = current && current.type !== 'restore-confirm' ? Object.assign({}, current, { busy: false }) : null;
   S.modal = { type: 'restore-confirm', backupId, from: from || null, returnModal, busy: false };
@@ -1803,12 +1850,12 @@ async function confirmRestore() {
     renderSidebar();
     renderView({ preserveScroll: true });
     renderModal();
-    toast('Sauvegarde restaurée.', 'success');
+    toast(t('Sauvegarde restaurée.'), 'success');
   } catch (err) {
     S.modal = {
       type: 'error',
-      kicker: 'Restauration interrompue',
-      title: 'Impossible de restaurer la sauvegarde',
+      kicker: t('Restauration interrompue'),
+      title: t('Impossible de restaurer la sauvegarde'),
       error: err.message,
     };
     renderSidebar();
@@ -1868,17 +1915,17 @@ async function submitSettings(form) {
     renderBanner();
     renderView({ preserveScroll: true });
     if (res.changed) {
-      toast('Source enregistrée et synchronisée depuis GitHub.', 'success');
+      toast(t('Source enregistrée et synchronisée depuis GitHub.'), 'success');
     } else if (!S.catalog) {
       await refreshCatalog({ force: false });
     } else {
-      toast('Aucune modification à enregistrer.', 'info');
+      toast(t('Aucune modification à enregistrer.'), 'info');
     }
   } catch (err) {
     S.settingsBusy = false;
     if (button) {
       button.disabled = false;
-      button.textContent = 'Enregistrer et synchroniser';
+      button.textContent = t('Enregistrer et synchroniser');
     }
     if (errorEl) {
       errorEl.hidden = false;
@@ -1901,7 +1948,7 @@ async function submitSplashSource(form) {
       setCatalog(res.catalog);
       showApp();
       renderAll();
-      toast('Source GitHub mise à jour.', 'success');
+      toast(t('Source GitHub mise à jour.'), 'success');
     } else {
       await refreshCatalog({ force: false });
     }
@@ -1982,6 +2029,21 @@ function handleAction(action, el, event) {
       break;
     case 'set-wm':
       setCatalogWm(el.dataset.wm || 'all');
+      break;
+    case 'set-theme':
+      applyTheme(el.dataset.theme || 'sombre');
+      renderSidebar();
+      renderBanner();
+      renderView({ preserveScroll: true });
+      break;
+    case 'set-lang':
+      if (window.__ricehubI18n && window.__ricehubI18n.setLang) {
+        window.__ricehubI18n.setLang(el.dataset.lang);
+        try { localStorage.setItem('ricehub-lang', el.dataset.lang); } catch (err) {}
+      }
+      renderSidebar();
+      renderBanner();
+      renderView({ preserveScroll: true });
       break;
     case 'toast-close':
       removeToast(el.dataset.toast);
@@ -2129,6 +2191,22 @@ function autoRefreshTick() {
 }
 
 function init() {
+  try {
+    const savedTheme = localStorage.getItem('ricehub-theme');
+    if (savedTheme && THEMES.includes(savedTheme)) applyTheme(savedTheme);
+  } catch (err) { /* stockage indisponible */ }
+  try {
+    const savedLang = localStorage.getItem('ricehub-lang');
+    if (savedLang && window.__ricehubI18n && window.__ricehubI18n.setLang) {
+      window.__ricehubI18n.setLang(savedLang);
+    } else {
+      const nav = (navigator.language || 'fr-FR').toLowerCase();
+      if (nav.startsWith('en')) window.__ricehubI18n.setLang('en');
+      else if (nav.startsWith('es')) window.__ricehubI18n.setLang('es');
+      else if (nav.startsWith('ru')) window.__ricehubI18n.setLang('ru');
+      else if (nav.startsWith('de')) window.__ricehubI18n.setLang('de');
+    }
+  } catch (err) { /* i18n indisponible */ }
   els.splash = document.getElementById('splash');
   els.app = document.getElementById('app');
   els.sidebar = document.getElementById('sidebar');

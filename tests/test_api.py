@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import ricehub
 from ricehub import config
 from ricehub.api import ALLOWED_METHODS, Api, ApiError
 
@@ -64,7 +65,7 @@ class ApiTests(unittest.TestCase):
     def test_bootstrap_public_shape(self) -> None:
         result = self.api.handle("app.bootstrap", {})
         self.assertEqual(result["settings"]["source"], "Liamoulee/RiceHub-Data")
-        self.assertEqual(result["settings"]["appVersion"], "1.0.0")
+        self.assertEqual(result["settings"]["appVersion"], ricehub.__version__)
         self.assertEqual(result["targetHome"], str(self.home))
         self.assertEqual(len(result["catalog"]["rices"]), 1)
         self.assertIn("downloads", result["state"])

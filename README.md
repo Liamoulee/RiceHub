@@ -18,16 +18,17 @@
 ## Sommaire
 
 1. [Aperçu des fonctionnalités](#aperçu-des-fonctionnalités)
-2. [Installation](#installation)
-3. [Utilisation](#utilisation)
-4. [D’où vient le catalogue ?](#d-où-vient-le-catalogue-)
-5. [Téléchargement et application des rices](#téléchargement-et-application-des-rices)
-6. [Sécurité et réversibilité](#sécurité-et-réversibilité)
-7. [Données locales et variables d’environnement](#données-locales-et-variables-d-environnement)
-8. [Ligne de commande](#ligne-de-commande)
-9. [Développement et tests](#développement-et-tests)
-10. [Limites connues](#limites-connues)
-11. [Licence et crédits](#licence-et-crédits)
+2. [Version, thèmes et langues](#version-thèmes-et-langues)
+3. [Installation](#installation)
+4. [Utilisation](#utilisation)
+5. [D’où vient le catalogue ?](#d’où-vient-le-catalogue-)
+6. [Téléchargement et application des rices](#téléchargement-et-application-des-rices)
+7. [Sécurité et réversibilité](#sécurité-et-réversibilité)
+8. [Données locales et variables d’environnement](#données-locales-et-variables-d-environnement)
+9. [Ligne de commande](#ligne-de-commande)
+10. [Développement et tests](#développement-et-tests)
+11. [Limites connues](#limites-connues)
+12. [Licence et crédits](#licence-et-crédits)
 
 ---
 
@@ -43,6 +44,14 @@
 | **Paramètres** | Dépôt GitHub source, jeton optionnel, emplacements des données, liste des sauvegardes et restauration. |
 | **Fiche d’une rice** | Capture, description, lien vers les fichiers hébergés dans `RiceHub-Data` et vers la galerie RiceHub. |
 | **Application** | Analyse → liste des fichiers/dossiers copiés, conflits, taille, avertissements (scripts présents, collection fusionnée…), confirmation, succès avec accès à la restauration. |
+
+---
+
+## Version, thèmes et langues
+
+- **Version automatique** : la version vit dans le fichier `VERSION` à la racine du dépôt de l'application (`github/RiceHub/VERSION`). Le module Python `ricehub` la lit à chaque import, et l'interface l'affiche. Chaque mise à jour du dépôt fait passer la version de `0.1` en `0.2`, sauf instruction contraire.
+- **Thèmes** : l'interface propose *sombre* (par défaut), *clair*, *noir profond* et *violet*. Le choix est enregistré dans le stockage local (`ricehub-theme`) et sélectionnable dans la vue *Paramètres* (« Thème »).
+- **Langues** : l'interface est internationalisée en français (par défaut), anglais, espagnol, russe et allemand. La langue est détectée automatiquement depuis `navigator.language` au premier lancement, puis choisissable dans la vue *Paramètres* (« Langue »). Les chaînes de l'interface sont centralisées dans `ui/i18n.js` (table de traduction par clé, avec repli sur le français).
 
 ---
 
