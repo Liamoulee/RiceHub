@@ -1,0 +1,34 @@
+#!/bin/sh
+# RiceHub — lanceur (depuis le dépôt ou depuis une installation).
+set -eu
+
+SELF=$0
+# Résout les liens symboliques (par exemple ~/.local/bin/ricehub -> ...).
+while [ -L "$SELF" ]; do
+  LINK=$(readlink "$SELF")
+  case $LINK in
+    /*) SELF=$LINK ;;
+    *) SELF=$(dirname "$SELF")/$LINK ;;
+  esac
+done
+BIN_DIR=$(cd "$(dirname "$SELF")" && pwd)
+
+if [ -f "$BIN_DIR/../ricehub/__main__.py" ]; then
+  # Lancement direct depuis le dépôt : <racine>/bin/ricehub
+  APP_DIR=$(cd "$BIN_DIR/.." && pwd)
+elif [ -f "$BIN_DIR/../lib/ricehub/ricehub/__main__.py" ]; then
+  # Installation via install.sh : <prefix>/bin/ricehub -> <prefix>/lib/ricehub
+  APP_DIR=$(cd "$BIN_DIR/../lib/ricehub" && pwd)
+else
+  echo "RiceHub : fichiers de l'application introuvables." >&2
+  echo "Réinstalle l'application avec install.sh." >&2
+  exit 1
+fi
+
+if ! command -v "${RICEHUB_PYTHON:-python3}" >/dev/null 2>&1; then
+  echo "RiceHub : Python 3 est introuvable (paquet python3)." >&2
+  exit 1
+fi
+
+cd "$APP_DIR" || exit 1
+exec "${RICEHUB_PYTHON:-python3}" -m ricehub "$@"

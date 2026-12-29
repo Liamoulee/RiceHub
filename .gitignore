@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Environnements et builds
+.venv/
+venv/
+build/
+dist/
+
+# Journaux et fichiers temporaires
+*.log
+*.tmp
+*.swp
+.DS_Store
+Thumbs.db
+
+# Éditeurs
+.idea/
+.vscode/
