@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-_FALLBACK_VERSION = "0.2"
+_FALLBACK_VERSION = "0.3"
 
 
 def _load_version() -> str:

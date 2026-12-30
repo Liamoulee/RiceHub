@@ -7,7 +7,7 @@
    repository configured in settings.
    ========================================================================== */
 
-const APP_FALLBACK_VERSION = '0.2';
+const APP_FALLBACK_VERSION = '0.3';
 const REFRESH_AGE_MS = 15 * 60 * 1000;
 const CAROUSEL_INTERVAL_MS = 7500;
 const emptyState = () => ({ favorites: [], downloads: {}, applied: {}, backups: [] });

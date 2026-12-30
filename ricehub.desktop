@@ -2,9 +2,9 @@
 Type=Application
 Version=1.0
 Name=RiceHub
-GenericName=Gestionnaire de rices Linux
-Comment=Explore, télécharge et applique des rices Linux depuis un catalogue GitHub
-Comment[en]=Browse, download and apply Linux rices from a GitHub catalogue
+GenericName=Linux rice manager
+Comment=Browse, download and apply Linux rices from a GitHub catalog
+Comment[fr]=Explore, télécharge et applique des rices Linux depuis un catalogue GitHub
 Exec=ricehub
 Icon=ricehub
 Terminal=false

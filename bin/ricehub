@@ -1,9 +1,9 @@
 #!/bin/sh
-# RiceHub — lanceur (depuis le dépôt ou depuis une installation).
+# RiceHub — launcher (from the repository or from an installation).
 set -eu
 
 SELF=$0
-# Résout les liens symboliques (par exemple ~/.local/bin/ricehub -> ...).
+# Resolve symlinks (for example ~/.local/bin/ricehub -> ...).
 while [ -L "$SELF" ]; do
   LINK=$(readlink "$SELF")
   case $LINK in
@@ -14,19 +14,19 @@ done
 BIN_DIR=$(cd "$(dirname "$SELF")" && pwd)
 
 if [ -f "$BIN_DIR/../ricehub/__main__.py" ]; then
-  # Lancement direct depuis le dépôt : <racine>/bin/ricehub
+  # Direct launch from the repository: <root>/bin/ricehub
   APP_DIR=$(cd "$BIN_DIR/.." && pwd)
 elif [ -f "$BIN_DIR/../lib/ricehub/ricehub/__main__.py" ]; then
-  # Installation via install.sh : <prefix>/bin/ricehub -> <prefix>/lib/ricehub
+  # Installation via install.sh: <prefix>/bin/ricehub -> <prefix>/lib/ricehub
   APP_DIR=$(cd "$BIN_DIR/../lib/ricehub" && pwd)
 else
-  echo "RiceHub : fichiers de l'application introuvables." >&2
-  echo "Réinstalle l'application avec install.sh." >&2
+  echo "RiceHub: application files not found." >&2
+  echo "Reinstall the application with install.sh." >&2
   exit 1
 fi
 
 if ! command -v "${RICEHUB_PYTHON:-python3}" >/dev/null 2>&1; then
-  echo "RiceHub : Python 3 est introuvable (paquet python3)." >&2
+  echo "RiceHub: Python 3 not found (python3 package)." >&2
   exit 1
 fi
 

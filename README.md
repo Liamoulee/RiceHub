@@ -1,147 +1,147 @@
 # RiceHub
 
-**RiceHub** est une application de bureau Linux pour découvrir, télécharger et appliquer des *rices* — des configurations de bureau Linux complètes (Hyprland, bspwm, Niri, i3, Sway, KDE, XFCE…) — à partir d’un catalogue hébergé sur GitHub.
+**RiceHub** is a Linux desktop application for discovering, downloading and applying *rices* — complete Linux desktop configurations (Hyprland, bspwm, Niri, i3, Sway, KDE, XFCE…) — from a catalog hosted on GitHub.
 
 <p align="center">
-  <img src="assets/icon.png" alt="Logo RiceHub" width="128">
+  <img src="assets/icon.png" alt="RiceHub logo" width="128">
 </p>
 
-- **Catalogue 100 % distant et léger** : aucune rice n’est codée en dur dans l’application. Au lancement, RiceHub ne télécharge qu’un seul fichier : l’index `rices.json` du dépôt de données (par défaut [`Liamoulee/RiceHub-Data`](https://github.com/Liamoulee/RiceHub-Data)), qui donne le nom, la description et l’URL de la capture de chaque rice. Les captures sont chargées depuis ces URL ; les fichiers de configuration ne sont téléchargés qu’au moment d’un clic sur *Télécharger* ou *Appliquer*.
-- **Navigation par window manager** : la barre latérale liste les WMs et leur nombre de rices ; recherche, tri et filtres sont disponibles dans le catalogue.
-- **Télécharger** : récupère les dotfiles hébergés dans `RiceHub-Data` (clone Git partiel limité au dossier `configs/` de la rice) ou, pour les anciens catalogues, depuis le dépôt d’origine de la rice (archive ZIP GitHub, ou clonage Git en secours) dans un dossier local. Les scripts d’installation du dépôt ne sont **jamais exécutés**.
-- **Appliquer** : détecte les configurations du dépôt, montre exactement ce qui sera copié dans `$HOME`, sauvegarde tout fichier existant remplacé, puis applique. Chaque application peut être **restaurée** en un clic.
-- **Hors ligne** : le dernier catalogue est mis en cache et reste consultable sans connexion.
-- Interface en français, thème sombre, polices libres embarquées.
+- **100% remote and lightweight catalog**: no rice is hard-coded in the application. On startup, RiceHub downloads only one file: the `rices.json` index from the data repository (by default [`Liamoulee/RiceHub-Data`](https://github.com/Liamoulee/RiceHub-Data)), which provides the name, description and screenshot URL of each rice. Screenshots are loaded from those URLs; configuration files are only downloaded when you click *Download* or *Apply*.
+- **Window manager navigation**: the sidebar lists WMs and their rice count; search, sorting and filters are available in the catalog.
+- **Download**: fetches the dotfiles hosted in `RiceHub-Data` (a partial Git clone limited to the rice's `configs/` folder) or, for legacy catalogs, from the rice's original repository (GitHub ZIP archive, or Git clone as a fallback) into a local folder. The repositories' install scripts are **never executed**.
+- **Apply**: detects the repository's configurations, shows exactly what will be copied into `$HOME`, backs up every existing file that gets replaced, then applies. Each apply can be **restored** in one click.
+- **Offline**: the last catalog is cached and remains browsable without a connection.
+- Translated interface (French, English, Spanish, Russian and German), dark/light/deep-black/purple themes, bundled free fonts.
 
 ---
 
-## Sommaire
+## Table of contents
 
-1. [Aperçu des fonctionnalités](#aperçu-des-fonctionnalités)
-2. [Version, thèmes et langues](#version-thèmes-et-langues)
+1. [Features overview](#features-overview)
+2. [Version, themes and languages](#version-themes-and-languages)
 3. [Installation](#installation)
-4. [Utilisation](#utilisation)
-5. [D’où vient le catalogue ?](#d’où-vient-le-catalogue-)
-6. [Téléchargement et application des rices](#téléchargement-et-application-des-rices)
-7. [Sécurité et réversibilité](#sécurité-et-réversibilité)
-8. [Données locales et variables d’environnement](#données-locales-et-variables-d-environnement)
-9. [Ligne de commande](#ligne-de-commande)
-10. [Développement et tests](#développement-et-tests)
-11. [Limites connues](#limites-connues)
-12. [Licence et crédits](#licence-et-crédits)
+4. [Usage](#usage)
+5. [Where does the catalog come from?](#where-does-the-catalog-come-from)
+6. [Downloading and applying rices](#downloading-and-applying-rices)
+7. [Security and reversibility](#security-and-reversibility)
+8. [Local data and environment variables](#local-data-and-environment-variables)
+9. [Command line](#command-line)
+10. [Development and tests](#development-and-tests)
+11. [Known limitations](#known-limitations)
+12. [License and credits](#license-and-credits)
 
 ---
 
-## Aperçu des fonctionnalités
+## Features overview
 
-| Écran | Ce qu’il fait |
+| Screen | What it does |
 | --- | --- |
-| **Accueil** | Met en avant les rices les plus étoilées (« Top du mois ») dans un carrousel, puis les rices récemment mises à jour. Boutons *Télécharger* / *Appliquer* directs. |
-| **Tous les rices** | Catalogue complet en grille, recherche (titre, autrice/auteur, WM, description, dépôt), tri (plus récents, plus étoilés, nom, window manager), filtres par WM. |
-| **Page window manager** | Toutes les rices d’un WM, avec le même tri et la même recherche. |
-| **Favoris** | Les rices marquées d’un cœur, conservées localement. |
-| **Téléchargés** | Bibliothèque locale : taille, date, accès au dossier téléchargé, *Appliquer*, détail. |
-| **Paramètres** | Dépôt GitHub source, jeton optionnel, emplacements des données, liste des sauvegardes et restauration. |
-| **Fiche d’une rice** | Capture, description, lien vers les fichiers hébergés dans `RiceHub-Data` et vers la galerie RiceHub. |
-| **Application** | Analyse → liste des fichiers/dossiers copiés, conflits, taille, avertissements (scripts présents, collection fusionnée…), confirmation, succès avec accès à la restauration. |
+| **Home** | Highlights the most starred rices ("Top of the month") in a carousel, then recently updated rices. Direct *Download* / *Apply* buttons. |
+| **All rices** | Full catalog in a grid, search (title, author, WM, description, repository), sorting (newest, most starred, name, window manager), filters by WM. |
+| **Window manager page** | All rices for a WM, with the same sorting and search. |
+| **Favorites** | Rices marked with a heart, stored locally. |
+| **Downloaded** | Local library: size, date, access to the downloaded folder, *Apply*, details. |
+| **Settings** | Source GitHub repository, optional token, data locations, list of backups and restore. |
+| **Rice page** | Screenshot, description, link to the files hosted in `RiceHub-Data` and to the RiceHub gallery. |
+| **Apply** | Analysis → list of copied files/folders, conflicts, size, warnings (scripts present, merged collection…), confirmation, success with access to restore. |
 
 ---
 
-## Version, thèmes et langues
+## Version, themes and languages
 
-- **Version automatique** : la version vit dans le fichier `VERSION` à la racine du dépôt de l'application (`github/RiceHub/VERSION`). Le module Python `ricehub` la lit à chaque import, et l'interface l'affiche. Chaque mise à jour du dépôt fait passer la version de `0.1` en `0.2`, sauf instruction contraire.
-- **Thèmes** : l'interface propose *sombre* (par défaut), *clair*, *noir profond* et *violet*. Le choix est enregistré dans le stockage local (`ricehub-theme`) et sélectionnable dans la vue *Paramètres* (« Thème »).
-- **Langues** : l'interface est internationalisée en français (par défaut), anglais, espagnol, russe et allemand. La langue est détectée automatiquement depuis `navigator.language` au premier lancement, puis choisissable dans la vue *Paramètres* (« Langue »). Les chaînes de l'interface sont centralisées dans `ui/i18n.js` (table de traduction par clé, avec repli sur le français).
+- **Automatic versioning**: the version lives in the `VERSION` file at the root of the application repository (`github/RiceHub/VERSION`). The Python module `ricehub` reads it on every import, and the interface displays it. Each update to the repository bumps the version by `0.1`, unless stated otherwise.
+- **Themes**: the interface offers *dark* (default), *light*, *deep black* and *purple*. The choice is saved in local storage (`ricehub-theme`) and can be selected in the *Settings* view ("Theme").
+- **Languages**: the interface is internationalized in French (default), English, Spanish, Russian and German. The language is automatically detected from `navigator.language` on first launch, then can be chosen in the *Settings* view ("Language"). Interface strings are centralized in `ui/i18n.js` (translation table by key, falling back to French).
 
 ---
 
 ## Installation
 
-### Dépendances
+### Dependencies
 
-| Paquet | Rôle | Arch Linux / Manjaro | Debian / Ubuntu | Fedora |
+| Package | Role | Arch Linux / Manjaro | Debian / Ubuntu | Fedora |
 | --- | --- | --- | --- | --- |
-| Python ≥ 3.10 | Exécution | `python` | `python3` | `python3` |
-| PyGObject | Liaison GTK | `python-gobject` | `python3-gi` | `python3-gobject` |
-| GTK 3 | Fenêtre | `gtk3` | `libgtk-3-0` + `gir1.2-gtk-3.0` | `gtk3` |
-| WebKit2 4.1 | Rendu de l’interface | `webkit2gtk-4.1` | `gir1.2-webkit2-4.1` | `webkit2gtk4.1` |
-| git | Configs hébergées dans `RiceHub-Data` (clone partiel), dépôts Codeberg/GitLab et secours de téléchargement | `git` | `git` | `git` |
+| Python ≥ 3.10 | Runtime | `python` | `python3` | `python3` |
+| PyGObject | GTK bindings | `python-gobject` | `python3-gi` | `python3-gobject` |
+| GTK 3 | Window | `gtk3` | `libgtk-3-0` + `gir1.2-gtk-3.0` | `gtk3` |
+| WebKit2 4.1 | Interface rendering | `webkit2gtk-4.1` | `gir1.2-webkit2-4.1` | `webkit2gtk4.1` |
+| git | Configs hosted in `RiceHub-Data` (partial clone), Codeberg/GitLab repositories and download fallback | `git` | `git` | `git` |
 
-Aucun Node.js, npm ou bundler n’est nécessaire : l’interface est en HTML/CSS/JavaScript natif, servie localement par WebKit2.
+No Node.js, npm or bundler is required: the interface is plain HTML/CSS/JavaScript, served locally by WebKit2.
 
-### Installation utilisateur (recommandée)
+### User installation (recommended)
 
 ```bash
 cd RiceHub
 ./install.sh
 ```
 
-Par défaut, `install.sh` installe :
+By default, `install.sh` installs:
 
-- le lanceur dans `~/.local/bin/ricehub` ;
-- l’application dans `~/.local/lib/ricehub` (code Python, interface `ui/`, ressources `assets/`) ;
-- le raccourci de menu dans `~/.local/share/applications/ricehub.desktop` ;
-- les icônes dans `~/.local/share/icons/hicolor/` et `~/.local/share/pixmaps/`.
+- the launcher at `~/.local/bin/ricehub`;
+- the application at `~/.local/lib/ricehub` (Python code, `ui/` interface, `assets/` resources);
+- the menu shortcut at `~/.local/share/applications/ricehub.desktop`;
+- the icons at `~/.local/share/icons/hicolor/` and `~/.local/share/pixmaps/`.
 
-Options utiles :
+Useful options:
 
 ```bash
-./install.sh --prefix /chemin/vers/prefix   # installe dans un autre préfixe
-./install.sh --skip-checks                  # ignore la vérification des dépendances
-./install.sh --uninstall                    # retire l'application (données personnelles conservées)
+./install.sh --prefix /path/to/prefix   # install into another prefix
+./install.sh --skip-checks             # skip dependency checks
+./install.sh --uninstall               # remove the application (personal data is kept)
 ./install.sh --help
 ```
 
-Le script vérifie Python, PyGObject, GTK 3 et WebKit2 4.1, puis indique les paquets à installer si besoin. Il ne nécessite pas les droits administrateur (sauf installation dans `/usr` ou `/usr/local`).
+The script checks Python, PyGObject, GTK 3 and WebKit2 4.1, then tells you which packages to install if needed. It does not require administrator privileges (unless installing into `/usr` or `/usr/local`).
 
-### Lancement direct depuis le dépôt
+### Running directly from the repository
 
 ```bash
-./bin/ricehub            # ou : python3 -m ricehub
-./bin/ricehub --debug    # journaux détaillés + inspecteur WebKit
+./bin/ricehub            # or: python3 -m ricehub
+./bin/ricehub --debug    # detailed logs + WebKit inspector
 ```
 
-> Le dossier `ricehub/` est le paquet Python ; le lanceur se trouve donc dans `bin/ricehub` (et devient `~/.local/bin/ricehub` après installation).
+> The `ricehub/` folder is the Python package; the launcher therefore lives in `bin/ricehub` (and becomes `~/.local/bin/ricehub` after installation).
 
-### Prérequis d’affichage
+### Display prerequisites
 
-RiceHub est une application GTK 3 : elle fonctionne sous X11 comme sous Wayland (XWayland ou Wayland natif). Le thème GTK sombre de la session est utilisé pour la fenêtre ; l’interface elle-même est entièrement stylée par `ui/styles.css`.
-
----
-
-## Utilisation
-
-1. **Au premier lancement**, RiceHub télécharge uniquement l’index `rices.json` du dépôt source sur GitHub (par défaut `Liamoulee/RiceHub-Data`), puis affiche les rices. Les captures sont chargées depuis leurs URL ; les configs ne sont récupérées que lorsque tu cliques sur *Télécharger* ou *Appliquer*.
-2. **Naviguez** avec la barre latérale (Voir tout, un window manager, Téléchargés, Favoris, Paramètres) ou la recherche du catalogue.
-3. **Télécharger** récupère les dotfiles dans `~/.local/share/ricehub/downloads/<id-de-la-rice>/repo/`. Le bouton devient *Téléchargé* une fois l’opération terminée.
-4. **Appliquer** télécharge d’abord la rice si nécessaire, analyse le dépôt, puis affiche une confirmation :
-   - nombre de fichiers, taille totale, fichiers qui remplaceront un fichier existant ;
-   - détail par dossier cible (`~/.config/…`, `~/…`) et avertissements éventuels.
-5. Après confirmation, les fichiers sont copiés et une **sauvegarde** est créée. L’écran de succès propose **Restaurer l’état précédent**.
-6. Les sauvegardes restent accessibles dans **Paramètres → Sauvegardes** (ou dans la fiche d’une rice appliquée).
-
-**À noter** : appliquer une rice copie uniquement des fichiers de configuration. Les paquets, polices, thèmes GTK/icônes, scripts d’installation ou commandes post-installation du dépôt restent à installer manuellement (la liste des dépôts et les avertissements sont affichés dans la fiche et la confirmation).
+RiceHub is a GTK 3 application: it works under both X11 and Wayland (XWayland or native Wayland). The session's dark GTK theme is used for the window; the interface itself is fully styled by `ui/styles.css`.
 
 ---
 
-## D’où vient le catalogue ?
+## Usage
 
-Le dépôt source par défaut est **`Liamoulee/RiceHub-Data`** (dépôt de données séparé de l’application, voir [`github.com/Liamoulee/RiceHub-Data`](https://github.com/Liamoulee/RiceHub-Data)). Pour en changer : *Paramètres → Dépôt GitHub*, au format `propriétaire/dépôt` ou `https://github.com/propriétaire/dépôt`.
+1. **On first launch**, RiceHub downloads only the `rices.json` index from the source repository on GitHub (by default `Liamoulee/RiceHub-Data`), then displays the rices. Screenshots are loaded from their URLs; configs are only fetched when you click *Download* or *Apply*.
+2. **Navigate** using the sidebar (View all, a window manager, Downloaded, Favorites, Settings) or the catalog search.
+3. **Download** fetches the dotfiles into `~/.local/share/ricehub/downloads/<rice-id>/repo/`. The button becomes *Downloaded* once the operation completes.
+4. **Apply** first downloads the rice if needed, analyzes the repository, then shows a confirmation:
+   - number of files, total size, files that will replace an existing file;
+   - breakdown by target folder (`~/.config/…`, `~/…`) and any warnings.
+5. After confirmation, the files are copied and a **backup** is created. The success screen offers **Restore previous state**.
+6. Backups remain accessible in **Settings → Backups** (or on the page of an applied rice).
 
-### Format en dossiers + index léger (recommandé — RiceHub-Data)
+**Please note**: applying a rice only copies configuration files. Packages, fonts, GTK/icon themes, install scripts or post-install commands from the repository still have to be installed manually (the list of repositories and warnings are shown on the rice page and in the confirmation).
 
-Les rices sont rangées par window manager puis par nom de rice, et un index léger `rices.json` est généré à la racine par `scripts/build_index.py` :
+---
+
+## Where does the catalog come from?
+
+The default source repository is **`Liamoulee/RiceHub-Data`** (a data repository separate from the application, see [`github.com/Liamoulee/RiceHub-Data`](https://github.com/Liamoulee/RiceHub-Data)). To change it: *Settings → GitHub repository*, in the `owner/repository` or `https://github.com/owner/repository` format.
+
+### Folder + lightweight index format (recommended — RiceHub-Data)
+
+Rices are organized by window manager then by rice name, and a lightweight `rices.json` index is generated at the root by `scripts/build_index.py`:
 
 ```text
 RiceHub-Data/
-├── rices.json                 ← index léger (nom, description, URL capture, configUrl)
+├── rices.json                 ← lightweight index (name, description, screenshot URL, configUrl)
 ├── scripts/
-│   └── build_index.py         ← régénère rices.json depuis les dossiers
+│   └── build_index.py         ← regenerates rices.json from the folders
 ├── bspwm/
 │   └── hynduf-s-dotfiles/
 │       ├── rice.json
 │       ├── screenshot.webp
-│       └── configs/            ← dotfiles copiés depuis le dépôt source
+│       └── configs/            ← dotfiles copied from the source repository
 ├── hyprland/
 │   └── monoland/
 │       ├── rice.json
@@ -154,7 +154,7 @@ RiceHub-Data/
         └── configs/
 ```
 
-Exemple d’entrée de l’index `rices.json` :
+Example entry in the `rices.json` index:
 
 ```json
 {
@@ -169,185 +169,187 @@ Exemple d’entrée de l’index `rices.json` :
 }
 ```
 
-- **Au lancement et à l’actualisation, RiceHub ne récupère que ce `rices.json`** (une requête, avec `ETag`) : il y lit le nom, la description et l’URL de la capture (`imageUrl`) à charger, ainsi que `configUrl` pour un futur téléchargement. Aucun `rice.json` de dossier, aucune arborescence et aucun fichier de config n’est récupéré à ce moment-là.
-- Les captures sont chargées directement depuis `imageUrl` ; les dotfiles ne sont téléchargés qu’au clic sur *Télécharger* ou *Appliquer* (clone Git partiel limité à `configUrl`).
-- L’index ne contient pas `repoUrl` : aucune requête n’est faite au démarrage pour les étoiles ou les dates des dépôts sources.
+- **On startup and refresh, RiceHub only fetches this `rices.json`** (one request, with `ETag`): it reads the name, description and screenshot URL (`imageUrl`) to load, as well as `configUrl` for a future download. No folder `rice.json`, directory tree or config file is fetched at that point.
+- Screenshots are loaded directly from `imageUrl`; dotfiles are only downloaded when you click *Download* or *Apply* (partial Git clone limited to `configUrl`).
+- The index does not contain `repoUrl`: no request is made at startup for stars or dates of the source repositories.
 
-Chaque dossier conserve sa fiche complète `rice.json` (source de vérité), avec `repoUrl`, `image` et `configs` en chemins relatifs. Si un dépôt n’a pas de `rices.json`, RiceHub retombe sur la découverte des dossiers via l’arborescence GitHub (`GET /repos/<owner>/<repo>/git/trees/HEAD?recursive=1`) et lit chaque `*/rice.json` depuis `raw.githubusercontent.com` (les chemins relatifs `image` et `configs` sont résolus automatiquement). Les entrées sans titre, sans dépôt et sans image sont ignorées ; seules les URL `https://` sont retenues. Le format complet et le guide de contribution sont documentés dans le README de [`RiceHub-Data`](https://github.com/Liamoulee/RiceHub-Data).
+Each folder keeps its full `rice.json` file (source of truth), with `repoUrl`, `image` and `configs` as relative paths. If a repository has no `rices.json`, RiceHub falls back to folder discovery via the GitHub tree (`GET /repos/<owner>/<repo>/git/trees/HEAD?recursive=1`) and reads each `*/rice.json` from `raw.githubusercontent.com` (the relative `image` and `configs` paths are resolved automatically). Entries without a title, repository and image are ignored; only `https://` URLs are kept. The full format and contribution guide are documented in the [`RiceHub-Data`](https://github.com/Liamoulee/RiceHub-Data) README.
 
-### Ancien format README (compatibilité)
+### Legacy README format (compatibility)
 
-Si le dépôt ne contient ni `rices.json` ni dossiers `*/rice.json`, RiceHub se replie sur son `README.md` au format historique (bloc `<!-- RICES:START -->` … `<!-- RICES:END -->`, ou tout le README) :
+If the repository contains neither `rices.json` nor `*/rice.json` folders, RiceHub falls back to its `README.md` in the historical format (`<!-- RICES:START -->` … `<!-- RICES:END -->` block, or the whole README):
 
 ```html
-## Hyprland                      <!-- un window manager -->
+## Hyprland                      <!-- a window manager -->
 
-### Alice                       <!-- autrice / auteur de la rice -->
-<p><b>Mon bureau sombre</b> · <a href="https://github.com/alice/dotfiles">View repo</a></p>
-<p>Description libre de la rice, affichée dans la fiche.</p>
-<p><a href="https://ricehubx.vercel.app/rice/..."><img src="https://exemple.test/capture.webp" alt="Alice"></a></p>
+### Alice                       <!-- author of the rice -->
+<p><b>My dark desktop</b> · <a href="https://github.com/alice/dotfiles">View repo</a></p>
+<p>Free-form description of the rice, shown on the rice page.</p>
+<p><a href="https://ricehubx.vercel.app/rice/..."><img src="https://example.test/screenshot.webp" alt="Alice"></a></p>
 ```
 
-- `## <WM>` : nom du window manager ; `### <Auteur>` : nom affiché sous la rice.
-- `<p><b>Titre</b> · <a href="…">View repo</a></p>` : titre et URL du dépôt de dotfiles.
-- Les autres `<p>…</p>` sans image constituent la description ; un paragraphe entièrement en italique est marqué comme description de secours.
-- La première image est la capture ; si elle est entourée d’un lien, ce lien devient « Voir sur RiceHub ».
+- `## <WM>`: window manager name; `### <Author>`: name displayed under the rice.
+- `<p><b>Title</b> · <a href="…">View repo</a></p>`: title and URL of the dotfiles repository.
+- The other `<p>…</p>` paragraphs without an image make up the description; a paragraph entirely in italics is marked as a fallback description.
+- The first image is the screenshot; if it is wrapped in a link, that link becomes "View on RiceHub".
 
-Dans tous les formats, les ajouts, retraits ou corrections se font **côté GitHub**, pas dans l’application.
+In every format, additions, removals or fixes are made **on GitHub**, not in the application.
 
-### Actualisation, cache et hors ligne
+### Refresh, cache and offline mode
 
-- RiceHub lit d’abord **`rices.json`** (API GitHub, `application/vnd.github.raw+json`, avec **ETag** ; repli `raw.githubusercontent.com` en cas de limite d’API). C’est le seul fichier récupéré au lancement : environ 21 Ko pour tout le catalogue. Si `rices.json` est absent (404), il se replie sur les **dossiers** (arborescence GitHub `git/trees/HEAD?recursive=1` puis chaque `*/rice.json` via `raw.githubusercontent.com`), puis sur `README.md` (ancien format). Pour un dépôt aussi volumineux que `RiceHub-Data`, l’index `rices.json` est **requis** : son arborescence dépasse la limite de 4 Mo de l’API GitHub, donc le repli en dossiers ne peut pas fonctionner sans lui.
-- Les étoiles, dates de poussée et descriptions des dépôts sources ne sont enrichies via l’API REST que pour les catalogues qui fournissent `repoUrl` (anciens `rices.json` ou dossiers) : l’index léger n’en contient pas, donc aucun appel API n’est fait au démarrage pour ces informations.
-- Sans jeton, GitHub limite l’API à **60 requêtes par heure et par IP**. Un jeton personnel (sans droit particulier) peut être renseigné dans *Paramètres → Jeton GitHub* pour relever cette limite ; il est stocké uniquement dans `~/.config/ricehub/settings.json` (mode `600`).
-- Le catalogue analysé est mis en cache dans `~/.cache/ricehub/catalog_cache.json`. Si GitHub est injoignable :
-  - avec un cache, l’application s’ouvre normalement, affiche un bandeau **Mode hors ligne** et le badge *Hors ligne* en bas de la barre latérale ;
-  - sans cache, un écran d’erreur permet de corriger le dépôt source et de réessayer.
-- L’actualisation automatique se fait au lancement si le cache date de plus de 15 minutes, puis toutes les 15 minutes lorsque la fenêtre est active ; le bouton **Actualiser** force la vérification.
-- Les captures sont servies depuis le dépôt de données (`raw.githubusercontent.com/.../screenshot.webp`) ; les anciens catalogues peuvent encore pointer vers un hébergeur externe. Une image indisponible affiche un espace réservé avec une nouvelle tentative.
+- RiceHub first reads **`rices.json`** (GitHub API, `application/vnd.github.raw+json`, with **ETag**; falls back to `raw.githubusercontent.com` if the API limit is reached). It is the only file fetched on startup: about 21 KB for the whole catalog. If `rices.json` is missing (404), it falls back to **folders** (GitHub tree `git/trees/HEAD?recursive=1` then each `*/rice.json` via `raw.githubusercontent.com`), then to `README.md` (legacy format). For a repository as large as `RiceHub-Data`, the `rices.json` index is **required**: its tree exceeds the GitHub API 4 MB limit, so the folder fallback cannot work without it.
+- Stars, push dates and descriptions of source repositories are only enriched via the REST API for catalogs that provide `repoUrl` (legacy `rices.json` or folders): the lightweight index does not contain it, so no API call is made at startup for this information.
+- Without a token, GitHub limits the API to **60 requests per hour per IP**. A personal token (with no special scope) can be entered in *Settings → GitHub token* to raise this limit; it is stored only in `~/.config/ricehub/settings.json` (mode `600`).
+- The parsed catalog is cached in `~/.cache/ricehub/catalog_cache.json`. If GitHub is unreachable:
+  - with a cache, the application opens normally, shows an **Offline mode** banner and the *Offline* badge at the bottom of the sidebar;
+  - without a cache, an error screen lets you fix the source repository and try again.
+- Automatic refresh happens on startup if the cache is older than 15 minutes, then every 15 minutes while the window is active; the **Refresh** button forces a check.
+- Screenshots are served from the data repository (`raw.githubusercontent.com/.../screenshot.webp`); legacy catalogs may still point to an external host. An unavailable image shows a placeholder with a retry.
 
 ---
 
-## Téléchargement et application des rices
+## Downloading and applying rices
 
-### Téléchargement
+### Download
 
-| Type de dépôt | Méthode |
+| Repository type | Method |
 | --- | --- |
-| Configs hébergées dans `RiceHub-Data` (`configUrl`, dossier `configs/` d’une rice) | Clone Git partiel du dépôt de données limité au sous-dossier : `git clone --depth 1 --filter=blob:none --no-checkout` puis `git sparse-checkout set <wm>/<rice>/configs`. Seuls les fichiers de la rice choisie sont transférés (git requis). |
-| GitHub (anciens catalogues sans `configUrl`) | Archive ZIP `https://codeload.github.com/<owner>/<repo>/zip/HEAD` (ou `/zip/<branche>` pour un lien `…/tree/<branche>`), extraction sécurisée. En cas d’échec réseau (hors 404), secours par `git clone --depth 1 --single-branch --no-tags`. Une URL `…/tree/<branche>/<sous-dossier>` cible ce sous-dossier. |
-| Codeberg, GitLab, SourceHut | `git clone --depth 1` du dépôt (git requis). |
-| Site web, galerie, image… | Non téléchargeable : un message clair invite à ouvrir le lien pour installer le thème manuellement. |
-| Dépôt supprimé ou privé (404) | Message « Dépôt introuvable (404)… » sans tentative de clonage inutile. |
+| Configs hosted in `RiceHub-Data` (`configUrl`, a rice's `configs/` folder) | Partial Git clone of the data repository limited to the subfolder: `git clone --depth 1 --filter=blob:none --no-checkout` then `git sparse-checkout set <wm>/<rice>/configs`. Only the chosen rice's files are transferred (git required). |
+| GitHub (legacy catalogs without `configUrl`) | ZIP archive `https://codeload.github.com/<owner>/<repo>/zip/HEAD` (or `/zip/<branch>` for a `…/tree/<branch>` link), extracted safely. If the network fails (other than 404), fallback to `git clone --depth 1 --single-branch --no-tags`. A `…/tree/<branch>/<subfolder>` URL targets that subfolder. |
+| Codeberg, GitLab, SourceHut | `git clone --depth 1` of the repository (git required). |
+| Website, gallery, image… | Not downloadable: a clear message invites you to open the link to install the theme manually. |
+| Deleted or private repository (404) | "Repository not found (404)…" message without pointless clone attempts. |
 
-Les dépôts téléchargés sont stockés dans `~/.local/share/ricehub/downloads/<id-de-la-rice>/` (le dossier `repo/` contient les fichiers, `download-meta.json` les métadonnées). Le dossier `.git` éventuel est retiré.
+Downloaded repositories are stored in `~/.local/share/ricehub/downloads/<rice-id>/` (the `repo/` folder holds the files, `download-meta.json` the metadata). Any `.git` folder is removed.
 
-### Détection de la configuration à appliquer
+### Detecting the configuration to apply
 
-RiceHub inspecte le dépôt téléchargé et propose un plan de copie sans jamais rien écrire en dehors de `$HOME` :
+RiceHub inspects the downloaded repository and proposes a copy plan without ever writing anything outside `$HOME`:
 
-1. **`.config/` à la racine** : chaque entrée de `.config/` est copiée vers `~/.config/<nom>` (les dotfiles de l’utilisateur à la racine, comme `.zshrc`, `.bashrc`, `.gitconfig`, `.local`, sont aussi pris en compte).
-2. **Sous-dossier `dotfiles/`, `dots/`, `home/`, `rice/`…** : s’il contient un `.config/` ou des dotfiles, c’est ce sous-dossier qui est utilisé comme racine.
-3. **Dossier `config/` à la racine** : son contenu va dans `~/.config/`.
-4. **Dossiers de configuration connus à la racine** (`hypr/`, `waybar/`, `kitty/`, `nvim/`, `rofi/`, `sway/`, `niri/`, `i3/`, `fish/`, `starship/`, `ghostty/`, `quickshell/`, etc.) : ils sont copiés vers `~/.config/<nom>` ; les fichiers connus (`starship.toml`, `mimeapps.list`, `user-dirs.dirs`) aussi.
-5. **Collections de type GNU Stow** (plusieurs dossiers composants contenant chacun leur `.config/` ou leurs dotfiles, par exemple `hyprland/.config/hypr`, `waybar/.config/waybar`, `binaries/.local/bin`) : les composants sont **fusionnés** vers `~/.config/...` et `~/.local/...`. Si deux composants fournissent le même dossier, les sous-dossiers sont fusionnés ; un conflit de fichier réel garde le premier et l’indique dans les avertissements.
-6. Le dossier `.config/ricehub` d’un dépôt est toujours ignoré pour ne pas écraser RiceHub lui-même.
-7. Les liens symboliques, les dossiers de bruit (`.git`, `.github`, `node_modules`, `__pycache__`…) et les fichiers `.DS_Store`/`Thumbs.db` sont ignorés.
+1. **`.config/` at the root**: each entry of `.config/` is copied to `~/.config/<name>` (the user's root-level dotfiles, such as `.zshrc`, `.bashrc`, `.gitconfig`, `.local`, are also taken into account).
+2. **Subfolder `dotfiles/`, `dots/`, `home/`, `rice/`…**: if it contains a `.config/` or dotfiles, that subfolder is used as the root.
+3. **`config/` folder at the root**: its content goes to `~/.config/`.
+4. **Known configuration folders at the root** (`hypr/`, `waybar/`, `kitty/`, `nvim/`, `rofi/`, `sway/`, `niri/`, `i3/`, `fish/`, `starship/`, `ghostty/`, `quickshell/`, etc.): they are copied to `~/.config/<name>`; known files (`starship.toml`, `mimeapps.list`, `user-dirs.dirs`) too.
+5. **GNU Stow-style collections** (several component folders each containing their own `.config/` or dotfiles, for example `hyprland/.config/hypr`, `waybar/.config/waybar`, `binaries/.local/bin`): the components are **merged** into `~/.config/...` and `~/.local/...`. If two components provide the same folder, the subfolders are merged; a real file conflict keeps the first one and reports it in the warnings.
+6. A repository's `.config/ricehub` folder is always ignored so as not to overwrite RiceHub itself.
+7. Symlinks, noise folders (`.git`, `.github`, `node_modules`, `__pycache__`…) and `.DS_Store`/`Thumbs.db` files are ignored.
 
-Pour chaque entrée cible, la confirmation affiche le nombre de fichiers, la taille, le nombre de fichiers qui existent déjà et un badge `nouveau` ou `remplacé`. Les scripts d’installation détectés (`install.sh`, `setup.sh`, `bootstrap.sh`, `deploy.sh`, `apply.sh`, `uninstall.sh`…) sont signalés dans un avertissement.
+For each target entry, the confirmation shows the file count, size, number of files that already exist and a `new` or `replaced` badge. Detected install scripts (`install.sh`, `setup.sh`, `bootstrap.sh`, `deploy.sh`, `apply.sh`, `uninstall.sh`…) are reported in a warning.
 
-### Application et sauvegarde
+### Applying and backup
 
-- Chaque fichier existant sur le point d’être remplacé est d’abord copié dans `~/.local/share/ricehub/backups/<horodatage>/home/…`. Les liens symboliques, fichiers et dossiers en conflit (y compris un fichier à la place d’un dossier ou inversement) sont sauvegardés puis remplacés.
-- Un manifeste `manifest.json` liste chaque fichier touché (`existed`, `type`, chemin…), les dossiers créés par RiceHub et les cibles.
-- Les fichiers du dossier cible **qui ne sont pas fournis par la rice ne sont jamais supprimés** (par exemple un fichier perso dans `~/.config/hypr/` reste en place).
-- Un échec en cours d’application (disque plein, permission refusée…) déclenche une **annulation automatique** : les fichiers remplacés sont restaurés, les dossiers créés sont retirés et la sauvegarde incomplète est supprimée. Si l’annulation elle-même échoue, une sauvegarde partielle est conservée et signalée.
-- **Restaurer** remet les fichiers d’origine à leur place, retire les fichiers ajoutés par la rice et supprime les dossiers créés par RiceHub devenus vides. Une sauvegarde restaurée n’est plus proposée à la restauration. Une sauvegarde restaurée reste consultable dans l’historique.
-- Les **25 dernières sauvegardes** sont conservées ; les plus anciennes sont supprimées automatiquement.
-
----
-
-## Sécurité et réversibilité
-
-- **Aucun script n’est exécuté** : ni les scripts d’installation des dépôts, ni aucun code venant d’un dépôt distant. Seuls des fichiers sont copiés.
-- **Archives ZIP** : refus des chemins absolus, des remontées `..`, des lecteurs Windows (`C:`) et des liens symboliques ; limite de 12 000 fichiers et 500 Mo décompressés ; taille maximale d’archive 400 Mo.
-- **Écriture limitée à `$HOME`** : toutes les cibles sont calculées sous `$HOME` ; un dépôt ne peut pas écrire ailleurs (les liens symboliques des dépôts ne sont jamais copiés).
-- **Sauvegarde avant remplacement** et **annulation automatique** en cas d’échec.
-- **Clone partiel ciblé** : pour les configs hébergées dans `RiceHub-Data`, le `sparse-checkout` est confiné au dossier `configs/` de la rice et les chemins `..` sont refusés ; le reste du dépôt de données n’est pas téléchargé.
-- **Réseau** : seuls GitHub (API, `raw.githubusercontent.com`, `codeload.github.com`), les forges Git autorisées (GitHub, GitLab, Codeberg, SourceHut) via `git`, et les images distantes du catalogue sont contactés. Les liens externes s’ouvrent dans le navigateur du système ; seuls les liens `https://` peuvent être ouverts depuis l’interface (les dossiers locaux passent par le gestionnaire de fichiers).
-- **Interface isolée** : le pont JavaScript ↔ Python n’expose que 11 actions whitelistées (`app.bootstrap`, `catalog.refresh`, `rice.plan`, `rice.download`, `rice.apply`, `rice.favorite`, `rice.restore`, `settings.update`, `external.open`, `folder.open`, `app.quit`) ; la navigation de la WebView est confinée à l’interface locale, les liens cliqués partent vers le navigateur système.
-- **Jeton GitHub** : stocké en clair (mode `600`) dans `~/.config/ricehub/settings.json`, jamais affiché après enregistrement, uniquement envoyé à l’API GitHub.
+- Every existing file about to be replaced is first copied to `~/.local/share/ricehub/backups/<timestamp>/home/…`. Symlinks, files and folders in conflict (including a file where a folder is expected or vice versa) are backed up then replaced.
+- A `manifest.json` manifest lists every file touched (`existed`, `type`, path…), the folders created by RiceHub and the targets.
+- Files in the target folder **that are not provided by the rice are never deleted** (for example a personal file in `~/.config/hypr/` stays in place).
+- A failure during apply (disk full, permission denied…) triggers an **automatic rollback**: replaced files are restored, created folders are removed and the incomplete backup is deleted. If the rollback itself fails, a partial backup is kept and reported.
+- **Restore** puts the original files back in place, removes files added by the rice and deletes folders created by RiceHub that have become empty. A restored backup is no longer offered for restore. A restored backup remains visible in the history.
+- The **25 most recent backups** are kept; older ones are deleted automatically.
 
 ---
 
-## Données locales et variables d’environnement
+## Security and reversibility
 
-| Emplacement | Contenu |
+- **No script is executed**: neither the repositories' install scripts nor any code from a remote repository. Only files are copied.
+- **ZIP archives**: absolute paths, `..` traversals, Windows drives (`C:`) and symlinks are rejected; limit of 12,000 files and 500 MB uncompressed; maximum archive size 400 MB.
+- **Writes limited to `$HOME`**: all targets are computed under `$HOME`; a repository cannot write elsewhere (repository symlinks are never copied).
+- **Backup before replacement** and **automatic rollback** on failure.
+- **Targeted partial clone**: for configs hosted in `RiceHub-Data`, `sparse-checkout` is confined to the rice's `configs/` folder and `..` paths are rejected; the rest of the data repository is not downloaded.
+- **Network**: only GitHub (API, `raw.githubusercontent.com`, `codeload.github.com`), allowed Git forges (GitHub, GitLab, Codeberg, SourceHut) via `git`, and the catalog's remote images are contacted. External links open in the system browser; only `https://` links can be opened from the interface (local folders go through the file manager).
+- **Isolated interface**: the JavaScript ↔ Python bridge only exposes 11 whitelisted actions (`app.bootstrap`, `catalog.refresh`, `rice.plan`, `rice.download`, `rice.apply`, `rice.favorite`, `rice.restore`, `settings.update`, `external.open`, `folder.open`, `app.quit`); WebView navigation is confined to the local interface, and clicked links go to the system browser.
+- **GitHub token**: stored in plain text (mode `600`) in `~/.config/ricehub/settings.json`, never displayed after saving, only sent to the GitHub API.
+
+---
+
+## Local data and environment variables
+
+| Location | Content |
 | --- | --- |
-| `~/.local/share/ricehub/state.json` | favoris, rices téléchargées, rices appliquées, sauvegardes |
-| `~/.local/share/ricehub/downloads/` | dépôts téléchargés (un dossier par rice) |
-| `~/.local/share/ricehub/backups/` | sauvegardes avant application (manifeste + fichiers d’origine) |
-| `~/.config/ricehub/settings.json` | dépôt source et jeton éventuel (mode `600`) |
-| `~/.cache/ricehub/catalog_cache.json` | catalogue analysé (index `rices.json`, dossiers `rice.json` ou README) et dernier ETag par source |
-| `~/.cache/ricehub/repo_meta.json` | étoiles, dates et descriptions des dépôts (cache 6 h) |
+| `~/.local/share/ricehub/state.json` | favorites, downloaded rices, applied rices, backups |
+| `~/.local/share/ricehub/downloads/` | downloaded repositories (one folder per rice) |
+| `~/.local/share/ricehub/backups/` | backups before applying (manifest + original files) |
+| `~/.config/ricehub/settings.json` | source repository and optional token (mode `600`) |
+| `~/.cache/ricehub/catalog_cache.json` | parsed catalog (`rices.json` index, `rice.json` folders or README) and last ETag per source |
+| `~/.cache/ricehub/repo_meta.json` | repository stars, dates and descriptions (6 h cache) |
 
-Les variables XDG standard (`XDG_DATA_HOME`, `XDG_CONFIG_HOME`, `XDG_CACHE_HOME`) sont respectées lorsqu’elles sont définies. Les variables d’environnement suivantes remplacent les emplacements par défaut (utiles pour les tests et les essais sans risque) :
+The standard XDG variables (`XDG_DATA_HOME`, `XDG_CONFIG_HOME`, `XDG_CACHE_HOME`) are honored when set. The following environment variables override the default locations (useful for tests and safe experiments):
 
-| Variable | Effet |
+| Variable | Effect |
 | --- | --- |
-| `RICEHUB_DATA_DIR` | dossier de données (état, téléchargements, sauvegardes) |
-| `RICEHUB_CONFIG_DIR` | dossier de configuration (`settings.json`) |
-| `RICEHUB_CACHE_DIR` | dossier de cache du catalogue |
-| `RICEHUB_TARGET_HOME` | dossier où les rices sont appliquées (par défaut `$HOME`) — à ne changer que pour un essai isolé |
-| `RICEHUB_DEBUG=1` | journaux détaillés (équivaut à `--debug`) |
-| `RICEHUB_PYTHON` | interpréteur utilisé par le lanceur `bin/ricehub` (par défaut `python3`) |
+| `RICEHUB_DATA_DIR` | data folder (state, downloads, backups) |
+| `RICEHUB_CONFIG_DIR` | configuration folder (`settings.json`) |
+| `RICEHUB_CACHE_DIR` | catalog cache folder |
+| `RICEHUB_TARGET_HOME` | folder where rices are applied (default `$HOME`) — only change for an isolated test |
+| `RICEHUB_DEBUG=1` | detailed logs (equivalent to `--debug`) |
+| `RICEHUB_PYTHON` | interpreter used by the `bin/ricehub` launcher (default `python3`) |
 
 ---
 
-## Ligne de commande
+## Command line
 
 ```text
 bin/ricehub [--debug] [--print-dirs] [--version] [--help]
 
-  --debug        journaux détaillés et inspecteur WebKit activé
-  --print-dirs   affiche les dossiers utilisés (données, config, cache, cible) puis quitte
-  --version      affiche la version
+  --debug        detailed logs and WebKit inspector enabled
+  --print-dirs   print the folders used (data, config, cache, target) then exit
+  --version      print the version
 ```
 
-L’application n’a pas de mode console pour télécharger ou appliquer des rices : ces actions passent par l’interface graphique.
+The application has no console mode for downloading or applying rices: these actions go through the graphical interface.
 
 ---
 
-## Développement et tests
+## Development and tests
 
-### Structure du projet
+### Project structure
 
 ```text
 RiceHub/
-├── bin/ricehub            lanceur (dépôt ou installation)
-├── install.sh             installateur / désinstallateur utilisateur
-├── ricehub.desktop        modèle de raccourci de bureau
+├── bin/ricehub            launcher (repository or installation)
+├── install.sh             user installer / uninstaller
+├── ricehub.desktop        desktop shortcut template
 ├── ricehub/
-│   ├── __main__.py        point d’entrée CLI
-│   ├── app.py             fenêtre GTK 3 + WebKit2, pont JavaScript ↔ Python
-│   ├── api.py             API JSON-RPC (validation, dispatch)
-│   ├── catalog.py         validation de source, parseurs dossiers + rices.json + README, cache, méta GitHub
-│   ├── github.py          client HTTP (ETag, limites d’API), analyse d’URL, clone
-│   ├── manager.py         téléchargement, extraction, plan, application, sauvegarde, restauration
-│   └── config.py          chemins XDG, JSON atomique, horodatages
+│   ├── __main__.py        CLI entry point
+│   ├── app.py             GTK 3 + WebKit2 window, JavaScript ↔ Python bridge
+│   ├── api.py             JSON-RPC API (validation, dispatch)
+│   ├── catalog.py         source validation, folder + rices.json + README parsers, cache, GitHub meta
+│   ├── github.py          HTTP client (ETag, API limits), URL parsing, clone
+│   ├── manager.py         download, extraction, plan, apply, backup, restore
+│   └── config.py          XDG paths, atomic JSON, timestamps
 ├── ui/
-│   ├── index.html         coquille HTML et sprite d’icônes SVG
-│   ├── styles.css         thème sombre complet (sidebar, hero, cartes, modales)
-│   └── app.js             contrôleur front (état, vues, modales, toasts)
+│   ├── index.html         HTML shell and SVG icon sprite
+│   ├── styles.css         full theme styles (sidebar, hero, cards, modals)
+│   ├── i18n.js            translation table (fr/en/es/ru/de)
+│   └── app.js             front controller (state, views, modals, toasts)
 ├── assets/
-│   ├── icon.svg, icon.png logo RiceHub
-│   └── fonts/             Manrope + Instrument Serif (woff2) et licences OFL
-├── tests/                 76 tests unitaires isolés (réseau et $HOME réel non touchés)
-├── .gitignore             caches Python, environnements virtuels, fichiers temporaires
-├── LICENSE                licence MIT
+│   ├── icon.svg, icon.png RiceHub logo
+│   └── fonts/             Manrope + Instrument Serif (woff2) and OFL licenses
+├── tests/                 76 isolated unit tests (network and real $HOME untouched)
+├── VERSION                current version (0.3)
+├── .gitignore             Python caches, virtual environments, temporary files
+├── LICENSE                MIT license
 └── README.md
 ```
 
-### Lancer les tests
+### Running the tests
 
 ```bash
 python3 -m unittest discover -s tests -v
 ```
 
-Les tests créent leurs propres dossiers temporaires et redirigent `RICEHUB_DATA_DIR`, `RICEHUB_CONFIG_DIR`, `RICEHUB_CACHE_DIR` et `RICEHUB_TARGET_HOME` : ils ne touchent ni au vrai `$HOME`, ni au réseau. Ils couvrent :
+The tests create their own temporary folders and redirect `RICEHUB_DATA_DIR`, `RICEHUB_CONFIG_DIR`, `RICEHUB_CACHE_DIR` and `RICEHUB_TARGET_HOME`: they touch neither the real `$HOME` nor the network. They cover:
 
-- la validation des sources GitHub, le parseur de l’index léger `rices.json` (sans appels méta), le parseur du catalogue en dossiers (`rice.json`, chemins relatifs `image`/`configs`), le parseur README historique, les replis entre formats et le cache (`test_catalog.py`) ;
-- l’analyse d’URL GitHub et les cibles de clonage (`test_github.py`) ;
-- les plans de copie (`.config`, `dotfiles/`, dossiers connus, collections Stow, conflits de type), l’application, la sauvegarde, la restauration, l’annulation sur échec, les protections ZIP et le clone partiel des configs hébergées (`test_manager.py`) ;
-- l’API : favoris, ouverture externe, dossiers, paramètres, plan/application/restauration (`test_api.py`).
+- validation of GitHub sources, the lightweight `rices.json` index parser (without meta calls), the folder-based catalog parser (`rice.json`, relative `image`/`configs` paths), the legacy README parser, fallbacks between formats and the cache (`test_catalog.py`);
+- GitHub URL parsing and clone targets (`test_github.py`);
+- copy plans (`.config`, `dotfiles/`, known folders, Stow collections, type conflicts), applying, backup, restore, rollback on failure, ZIP protections and partial clone of hosted configs (`test_manager.py`);
+- the API: favorites, external opening, folders, settings, plan/apply/restore (`test_api.py`).
 
-### Débogage de l’interface
+### Debugging the interface
 
 ```bash
 ./bin/ricehub --debug
 ```
 
-Les journaux Python sont écrits sur la sortie d’erreur et la console JavaScript est recopiée dans le terminal. Pour inspecter l’interface sans risque pour son `$HOME` :
+Python logs are written to standard error and the JavaScript console is copied to the terminal. To inspect the interface without risk to your `$HOME`:
 
 ```bash
 RICEHUB_DATA_DIR=/tmp/rh/data RICEHUB_CONFIG_DIR=/tmp/rh/config \
@@ -355,57 +357,57 @@ RICEHUB_CACHE_DIR=/tmp/rh/cache RICEHUB_TARGET_HOME=/tmp/rh/home \
 ./bin/ricehub --debug
 ```
 
-### Pont JavaScript ↔ Python
+### JavaScript ↔ Python bridge
 
-L’interface appelle `window.webkit.messageHandlers.ricehub.postMessage(JSON.stringify({id, method, params}))`. Python exécute la méthode sur un pool de threads (4 workers) puis renvoie `{id, ok, result}` ou `{id, ok: false, error}` via `window.__ricehubResolve(...)`. Les événements serveur (progression de téléchargement, mise à jour d’état) arrivent par `window.__ricehubEvent(name, payload)`. Les réponses sont sérialisées en JSON ASCII pour éviter tout problème d’encodage.
-
----
-
-## Limites connues
-
-- **Rices sans configs hébergées** : dans `RiceHub-Data`, deux rices n’ont pas de dossier `configs/` (dépôt source supprimé ou page non téléchargeable). Elles restent affichées, mais *Télécharger* et *Appliquer* affichent un message d’erreur explicite ; il n’y a pas de repli automatique.
-- **Dépôts privés** : non pris en charge pour le téléchargement (l’archive ZIP, le clone partiel et le clone Git sont anonymes) ; le jeton GitHub ne sert qu’à l’API (catalogue, étoiles).
-- **Git requis pour les configs hébergées** : le téléchargement des dossiers `configs/` de `RiceHub-Data` utilise un clone Git partiel (`sparse-checkout`). Sans Git, le catalogue reste consultable mais ces rices ne peuvent pas être téléchargées.
-- **Configuration non standard** : un dépôt dont les fichiers ne suivent aucune des conventions détectées (`.config`, `config/`, dossiers connus, dotfiles à la racine, collection Stow) produit un plan vide ; l’application l’explique et propose d’ouvrir le dossier téléchargé.
-- **Fichiers hors configuration** : les paquets, polices, thèmes, services et scripts ne sont pas installés ; les captures et grandes images ralentissent uniquement l’affichage.
-- **Wayland** : la fenêtre est une application GTK 3 classique ; sous Wayland natif, le positionnement initial dépend du compositeur. Aucune intégration spécifique à un WM n’est requise.
-- **Limite d’API** : sans jeton, la limite de 60 requêtes/heure peut affecter les étoiles et dates des anciens catalogues (ou le rafraîchissement si l’API est saturée, avec repli sur `raw.githubusercontent.com`) ; avec l’index léger, le catalogue tient en une requête conditionnelle et les téléchargements restent fonctionnels.
+The interface calls `window.webkit.messageHandlers.ricehub.postMessage(JSON.stringify({id, method, params}))`. Python runs the method on a thread pool (4 workers) then returns `{id, ok, result}` or `{id, ok: false, error}` via `window.__ricehubResolve(...)`. Server events (download progress, state updates) arrive through `window.__ricehubEvent(name, payload)`. Responses are serialized as ASCII JSON to avoid any encoding issues.
 
 ---
 
-## Publier le projet sur GitHub
+## Known limitations
 
-Le projet est organisé en **deux dépôts distincts** :
+- **Rices without hosted configs**: in `RiceHub-Data`, two rices have no `configs/` folder (source repository deleted or non-downloadable page). They are still displayed, but *Download* and *Apply* show an explicit error message; there is no automatic fallback.
+- **Private repositories**: not supported for download (the ZIP archive, partial clone and Git clone are anonymous); the GitHub token is only used for the API (catalog, stars).
+- **Git required for hosted configs**: downloading `configs/` folders from `RiceHub-Data` uses a partial Git clone (`sparse-checkout`). Without Git, the catalog remains browsable but those rices cannot be downloaded.
+- **Non-standard configuration**: a repository whose files follow none of the detected conventions (`.config`, `config/`, known folders, root dotfiles, Stow collection) produces an empty plan; the application explains this and offers to open the downloaded folder.
+- **Non-configuration files**: packages, fonts, themes, services and scripts are not installed; screenshots and large images only slow down rendering.
+- **Wayland**: the window is a classic GTK 3 application; under native Wayland, initial positioning depends on the compositor. No WM-specific integration is required.
+- **API limit**: without a token, the 60 requests/hour limit may affect stars and dates for legacy catalogs (or refreshing if the API is saturated, with fallback to `raw.githubusercontent.com`); with the lightweight index, the catalog fits in one conditional request and downloads remain functional.
 
-| Dépôt | Contenu |
+---
+
+## Publishing the project on GitHub
+
+The project is organized into **two separate repositories**:
+
+| Repository | Content |
 | --- | --- |
-| [`Liamoulee/RiceHub`](https://github.com/Liamoulee/RiceHub) | L’application (ce dossier). |
-| [`Liamoulee/RiceHub-Data`](https://github.com/Liamoulee/RiceHub-Data) | Les données : index léger `rices.json`, dossiers `<window-manager>/<rice>/` avec `rice.json`, capture d’écran et `configs/` (dotfiles), script `scripts/build_index.py`, plus `README.md` et `LICENSE`. |
+| [`Liamoulee/RiceHub`](https://github.com/Liamoulee/RiceHub) | The application (this folder). |
+| [`Liamoulee/RiceHub-Data`](https://github.com/Liamoulee/RiceHub-Data) | The data: lightweight `rices.json` index, `<window-manager>/<rice>/` folders with `rice.json`, screenshot and `configs/` (dotfiles), `scripts/build_index.py` script, plus `README.md` and `LICENSE`. |
 
-L’application lit par défaut `Liamoulee/RiceHub-Data`. Pour que le catalogue soit visible depuis GitHub, poussez les deux dépôts :
+The application reads `Liamoulee/RiceHub-Data` by default. For the catalog to be visible from GitHub, push both repositories:
 
 ```bash
-# Dépôt de l'application
+# Application repository
 git -C github/RiceHub add -A
-git -C github/RiceHub commit -m "Lit le catalogue depuis RiceHub-Data"
+git -C github/RiceHub commit -m "Read the catalog from RiceHub-Data"
 git -C github/RiceHub push
 
-# Dépôt de données (≈ 1,6 Go : images + dotfiles complets, le premier push peut être long)
+# Data repository (≈ 1.6 GB: images + full dotfiles, the first push may be long)
 git -C github/RiceHub-Data add -A
-git -C github/RiceHub-Data commit -m "Range les rices en dossiers avec images et configs"
+git -C github/RiceHub-Data commit -m "Organize rices into folders with images and configs"
 git -C github/RiceHub-Data push
 ```
 
-Si tu héberges le tout sous un autre compte, change `DEFAULT_SOURCE` dans `ricehub/config.py` (et les valeurs de repli dans `ui/app.js`), ou renseigne le dépôt dans *Paramètres → Dépôt GitHub*. Le fichier `.gitignore` exclut déjà les caches Python, les environnements virtuels et les fichiers temporaires de l’application.
+If you host everything under another account, change `DEFAULT_SOURCE` in `ricehub/config.py` (and the fallback values in `ui/app.js`), or set the repository in *Settings → GitHub repository*. The `.gitignore` file already excludes Python caches, virtual environments and temporary files of the application.
 
 ---
 
-## Licence et crédits
+## License and credits
 
-- **Code RiceHub** : licence [MIT](LICENSE).
-- **Polices embarquées** (dans `assets/fonts/`) :
-  - *Manrope* (Mikhail Sharanda) — SIL Open Font License 1.1 (`assets/fonts/OFL-Manrope.txt`) ;
+- **RiceHub code**: [MIT](LICENSE) license.
+- **Bundled fonts** (in `assets/fonts/`):
+  - *Manrope* (Mikhail Sharanda) — SIL Open Font License 1.1 (`assets/fonts/OFL-Manrope.txt`);
   - *Instrument Serif* (Instrument, Rodrigo Fuenzalida) — SIL Open Font License 1.1 (`assets/fonts/OFL-InstrumentSerif.txt`).
-- **Catalogue et rices** : appartiennent à leurs autrices et auteurs respectifs et restent soumis à la licence de leurs dépôts d’origine. RiceHub lit le dépôt public [`Liamoulee/RiceHub-Data`](https://github.com/Liamoulee/RiceHub-Data) (dont les 34 rices initiales proviennent de [`zhaleff/RiceHub`](https://github.com/zhaleff/RiceHub)), qui héberge les fiches, captures et copies des configs, et télécharge les fichiers que vous choisissez.
-- **Icônes de l’interface** : sprite SVG original dessiné pour RiceHub.
-- **Logo** : `assets/icon.svg` / `assets/icon.png`.
+- **Catalog and rices**: belong to their respective authors and remain subject to the license of their original repositories. RiceHub reads the public repository [`Liamoulee/RiceHub-Data`](https://github.com/Liamoulee/RiceHub-Data) (whose 34 initial rices come from [`zhaleff/RiceHub`](https://github.com/zhaleff/RiceHub)), which hosts the rice entries, screenshots and copies of the configs, and downloads the files you choose.
+- **Interface icons**: original SVG sprite drawn for RiceHub.
+- **Logo**: `assets/icon.svg` / `assets/icon.png`.

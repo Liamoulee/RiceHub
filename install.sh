@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# RiceHub — script d'installation / désinstallation pour l'utilisateur courant.
+# RiceHub — install / uninstall script for the current user.
 #
-# Exemples :
-#   ./install.sh                        # installe dans ~/.local
-#   ./install.sh --prefix /chemin       # installe dans /chemin
-#   ./install.sh --uninstall            # retire l'application de ~/.local
-#   ./install.sh --skip-checks          # installe sans vérifier les dépendances
+# Examples:
+#   ./install.sh                        # install into ~/.local
+#   ./install.sh --prefix /path         # install into /path
+#   ./install.sh --uninstall            # remove the application from ~/.local
+#   ./install.sh --skip-checks          # install without checking dependencies
 
 set -euo pipefail
 
@@ -16,21 +16,21 @@ SKIP_CHECKS=0
 
 usage() {
   cat <<'EOF'
-RiceHub — installateur
+RiceHub — installer
 
-Utilisation : ./install.sh [options]
+Usage: ./install.sh [options]
 
-  --prefix DIR     Installe dans DIR (par défaut : ~/.local).
-                   Le lanceur va dans DIR/bin, l'application dans DIR/lib/ricehub,
-                   le raccourci dans DIR/share/applications et les icônes dans DIR/share/icons.
-  --uninstall      Retire l'application installée dans le préfixe choisi.
-                   Les données personnelles (téléchargements, sauvegardes, favoris)
-                   ne sont jamais supprimées.
-  --skip-checks    Ne vérifie pas les dépendances avant d'installer.
-  -h, --help       Affiche cette aide.
+  --prefix DIR     Install into DIR (default: ~/.local).
+                   The launcher goes to DIR/bin, the application to DIR/lib/ricehub,
+                   the shortcut to DIR/share/applications and the icons to DIR/share/icons.
+  --uninstall      Remove the application installed in the chosen prefix.
+                   Personal data (downloads, backups, favorites)
+                   is never deleted.
+  --skip-checks    Do not check dependencies before installing.
+  -h, --help       Show this help.
 
-Dépendances : Python 3 (>= 3.11), PyGObject, GTK 3, WebKit2 4.1.
-Recommandé : git (configs hébergées dans RiceHub-Data, dépôts Codeberg/GitLab, secours).
+Dependencies: Python 3 (>= 3.10), PyGObject, GTK 3, WebKit2 4.1.
+Recommended: git (configs hosted in RiceHub-Data, Codeberg/GitLab repositories, fallback).
 EOF
 }
 
@@ -38,7 +38,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --prefix)
       if [ $# -lt 2 ]; then
-        echo "Erreur : --prefix attend un dossier." >&2
+        echo "Error: --prefix expects a folder." >&2
         exit 2
       fi
       PREFIX=$2
@@ -61,7 +61,7 @@ while [ $# -gt 0 ]; do
       exit 0
       ;;
     *)
-      echo "Option inconnue : $1" >&2
+      echo "Unknown option: $1" >&2
       echo >&2
       usage >&2
       exit 2
@@ -69,7 +69,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-# Développe un ~ éventuel et rend le préfixe absolu.
+# Expand a possible ~ and make the prefix absolute.
 case "$PREFIX" in
   "~") PREFIX="$HOME" ;;
   "~/"*) PREFIX="$HOME/${PREFIX#\~/}" ;;
@@ -78,7 +78,7 @@ case "$PREFIX" in
   /*) ;;
   *) PREFIX="$PWD/$PREFIX" ;;
 esac
-# Retire un slash final éventuel (sauf pour /).
+# Remove a possible trailing slash (except for /).
 if [ "$PREFIX" != "/" ]; then
   PREFIX=${PREFIX%/}
 fi
@@ -104,25 +104,25 @@ refresh_caches() {
 
 print_deps_help() {
   cat >&2 <<'EOF'
-Dépendances manquantes pour RiceHub (Python 3, PyGObject, GTK 3, WebKit2 4.1).
+Missing dependencies for RiceHub (Python 3, PyGObject, GTK 3, WebKit2 4.1).
 
   Arch Linux / Manjaro : sudo pacman -S python python-gobject gtk3 webkit2gtk-4.1
   Debian / Ubuntu      : sudo apt install python3 python3-gi gir1.2-gtk-3.0 gir1.2-webkit2-4.1
   Fedora               : sudo dnf install python3 python3-gobject gtk3 webkit2gtk4.1
   openSUSE             : sudo zypper install python3 python3-gobject gtk3 webkit2gtk-4.1
 
-Installe ces paquets puis relance ./install.sh.
-Pour forcer l'installation malgré tout : ./install.sh --skip-checks
+Install these packages then rerun ./install.sh.
+To force installation anyway: ./install.sh --skip-checks
 EOF
 }
 
 check_dependencies() {
   local ok=1
   if ! command -v python3 >/dev/null 2>&1; then
-    echo "✗ Python 3 est introuvable." >&2
+    echo "✗ Python 3 not found." >&2
     ok=0
   elif ! python3 -c "import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)" 2>/dev/null; then
-    echo "✗ Python 3.10 ou plus récent est requis." >&2
+    echo "✗ Python 3.10 or newer is required." >&2
     ok=0
   elif ! python3 -c "
 import gi
@@ -130,32 +130,32 @@ gi.require_version('Gtk', '3.0')
 gi.require_version('WebKit2', '4.1')
 from gi.repository import Gtk, WebKit2
 " >/dev/null 2>&1; then
-    echo "✗ PyGObject, GTK 3 ou WebKit2 4.1 est manquant." >&2
+    echo "✗ PyGObject, GTK 3 or WebKit2 4.1 is missing." >&2
     ok=0
   fi
   if [ "$ok" -ne 1 ]; then
     print_deps_help
     if [ "$SKIP_CHECKS" -eq 1 ]; then
-      echo "Installation poursuivie malgré les dépendances manquantes (--skip-checks)." >&2
+      echo "Continuing installation despite missing dependencies (--skip-checks)." >&2
       return 0
     fi
     exit 1
   fi
-  echo "✓ Python 3, PyGObject, GTK 3 et WebKit2 4.1 détectés."
+  echo "✓ Python 3, PyGObject, GTK 3 and WebKit2 4.1 detected."
   if command -v git >/dev/null 2>&1; then
-    echo "✓ git détecté (configs hébergées dans RiceHub-Data et dépôts Git)."
+    echo "✓ git detected (configs hosted in RiceHub-Data and Git repositories)."
   else
-    echo "• git absent : les configs hébergées dans RiceHub-Data ne pourront pas être téléchargées."
+    echo "• git missing: configs hosted in RiceHub-Data cannot be downloaded."
   fi
 }
 
 if [ "$MODE" = "uninstall" ]; then
-  echo "Désinstallation de RiceHub dans $PREFIX…"
+  echo "Uninstalling RiceHub from $PREFIX…"
   rm -rf "$LIB_DIR"
   rm -f "$LAUNCHER" "$DESKTOP_FILE" "$ICON_PNG" "$ICON_SVG" "$PIXMAP_PNG"
   refresh_caches
-  echo "✓ RiceHub a été retiré de $PREFIX."
-  echo "  Tes données personnelles n'ont pas été touchées. Pour les effacer aussi :"
+  echo "✓ RiceHub has been removed from $PREFIX."
+  echo "  Your personal data was not touched. To remove it as well:"
   echo "    rm -rf \"\${XDG_DATA_HOME:-$HOME/.local/share}/ricehub\" \\"
   echo "           \"\${XDG_CONFIG_HOME:-$HOME/.config}/ricehub\" \\"
   echo "           \"\${XDG_CACHE_HOME:-$HOME/.cache}/ricehub\""
@@ -164,22 +164,22 @@ fi
 
 for required in ricehub ui assets bin/ricehub ricehub.desktop; do
   if [ ! -e "$SCRIPT_DIR/$required" ]; then
-    echo "Erreur : fichier manquant dans le dépôt : $required" >&2
+    echo "Error: missing file in repository: $required" >&2
     exit 1
   fi
 done
 
 if [ "$SKIP_CHECKS" -eq 1 ]; then
-  echo "• Vérification des dépendances ignorée (--skip-checks)."
+  echo "• Dependency check skipped (--skip-checks)."
 else
   check_dependencies
 fi
 
 if [ "$PREFIX" = "/usr" ] || [ "$PREFIX" = "/usr/local" ]; then
-  echo "ℹ Installation dans $PREFIX : les droits administrateur peuvent être nécessaires."
+  echo "ℹ Installing into $PREFIX: administrator privileges may be required."
 fi
 
-echo "Installation de RiceHub dans $PREFIX…"
+echo "Installing RiceHub into $PREFIX…"
 rm -rf "$LIB_DIR"
 mkdir -p "$LIB_DIR" "$BIN_DIR" "$APPS_DIR" \
   "$(dirname "$ICON_PNG")" "$(dirname "$ICON_SVG")" "$(dirname "$PIXMAP_PNG")"
@@ -190,7 +190,7 @@ cp -R "$SCRIPT_DIR/assets" "$LIB_DIR/assets"
 if [ -f "$SCRIPT_DIR/README.md" ]; then
   cp "$SCRIPT_DIR/README.md" "$LIB_DIR/README.md"
 fi
-# Nettoie les caches Python et les fichiers de développement inutiles à l'exécution.
+# Clean Python caches and development files not needed at runtime.
 find "$LIB_DIR" -type d -name '__pycache__' -prune -exec rm -rf {} + 2>/dev/null || true
 find "$LIB_DIR" -type f -name '*.pyc' -delete 2>/dev/null || true
 chmod -R u+rwX,go+rX,go-w "$LIB_DIR"
@@ -200,26 +200,26 @@ install -m 0644 "$SCRIPT_DIR/assets/icon.png" "$ICON_PNG"
 install -m 0644 "$SCRIPT_DIR/assets/icon.svg" "$ICON_SVG"
 install -m 0644 "$SCRIPT_DIR/assets/icon.png" "$PIXMAP_PNG"
 
-# Le raccourci pointe vers le lanceur installé, même si $PREFIX/bin n'est pas dans le PATH.
+# The shortcut points to the installed launcher, even if $PREFIX/bin is not in PATH.
 sed "s|^Exec=ricehub\$|Exec=$LAUNCHER|" "$SCRIPT_DIR/ricehub.desktop" > "$DESKTOP_FILE"
 chmod 0644 "$DESKTOP_FILE"
 refresh_caches
 
 echo
-echo "✓ RiceHub est installé."
-echo "  Lanceur     : $LAUNCHER"
+echo "✓ RiceHub is installed."
+echo "  Launcher    : $LAUNCHER"
 echo "  Application : $LIB_DIR"
-echo "  Raccourci   : $DESKTOP_FILE"
+echo "  Shortcut    : $DESKTOP_FILE"
 case ":$PATH:" in
   *":$BIN_DIR:"*) ;;
   *)
     echo
-    echo "ℹ $BIN_DIR n'est pas dans ton PATH."
-    echo "  Lance l'application avec : $LAUNCHER"
-    echo "  ou ajoute cette ligne à ton ~/.bashrc / ~/.zshrc :"
+    echo "ℹ $BIN_DIR is not in your PATH."
+    echo "  Run the application with: $LAUNCHER"
+    echo "  or add this line to your ~/.bashrc / ~/.zshrc:"
     echo "    export PATH=\"$BIN_DIR:\$PATH\""
     ;;
 esac
 echo
-echo "Premier lancement : l'application télécharge le catalogue depuis GitHub (Liamoulee/RiceHub-Data)."
-echo "Désinstallation : $SCRIPT_DIR/install.sh --uninstall --prefix \"$PREFIX\""
+echo "First launch: the application downloads the catalog from GitHub (Liamoulee/RiceHub-Data)."
+echo "Uninstall: $SCRIPT_DIR/install.sh --uninstall --prefix \"$PREFIX\""
