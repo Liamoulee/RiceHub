@@ -260,6 +260,36 @@ class ApplyRestoreTests(ManagerTestCase):
         self.assertEqual(left, [])
         self.assertFalse((self.home / ".config").exists())
 
+    def test_redownload_keeps_applied_state_and_backup(self) -> None:
+        rice = {
+            "id": "hosted-rice",
+            "displayTitle": "[Hyprland] Hébergé",
+            "wm": "Hyprland",
+            "title": "Hébergé",
+            "repoUrl": "https://github.com/owner/repo",
+            "configUrl": "https://github.com/Liamoulee/RiceHub-Data/tree/main/hypr/hosted",
+        }
+        manager = RiceManager()
+
+        def fake_clone(_target, repo_tmp, _tmp):
+            write(Path(repo_tmp) / ".config/hypr/hyprland.conf", "monitor=,preferred,auto,1\n")
+
+        with mock.patch.object(RiceManager, "_sparse_clone_subdir", side_effect=fake_clone):
+            entry = manager.download(rice)
+            result = manager.apply(rice)
+            self.assertIn(rice["id"], manager.public_state()["applied"])
+            self.assertTrue(Path(entry["path"]).is_dir())
+
+            manager.download(rice)
+
+        state = manager.public_state()
+        self.assertIn(rice["id"], state["applied"])
+        self.assertEqual(state["applied"][rice["id"]]["backupId"], result["backupId"])
+        self.assertEqual(state["backups"][0]["status"], "active")
+        restored = manager.restore_backup(result["backupId"])
+        self.assertEqual(restored["removedCount"], 1)
+        self.assertFalse((self.home / ".config/hypr/hyprland.conf").exists())
+
     def test_apply_without_any_config_raises(self) -> None:
         repo = self.root / "empty-repo"
         write(repo / "README.md", "rien\n")

@@ -758,7 +758,6 @@ class RiceManager:
             }
             with self._lock:
                 self._state["downloads"][rice_id] = entry
-                self._state["applied"].pop(rice_id, None)
                 self._save()
             emit({"phase": "done", "received": total_size, "total": total_size})
             return entry

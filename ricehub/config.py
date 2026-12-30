@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 APP_NAME = "RiceHub"
-APP_VERSION = "1.0.0"
+from . import __version__ as APP_VERSION
 DEFAULT_SOURCE = "Liamoulee/RiceHub-Data"
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 UI_DIR = PROJECT_DIR / "ui"

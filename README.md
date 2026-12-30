@@ -324,7 +324,7 @@ RiceHub/
 │   ├── icon.svg, icon.png RiceHub logo
 │   └── fonts/             Manrope + Instrument Serif (woff2) and OFL licenses
 ├── tests/                 76 isolated unit tests (network and real $HOME untouched)
-├── VERSION                current version (0.3)
+├── VERSION                current version (0.4)
 ├── .gitignore             Python caches, virtual environments, temporary files
 ├── LICENSE                MIT license
 └── README.md
