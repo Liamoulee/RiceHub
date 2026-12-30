@@ -60,8 +60,11 @@ class RiceHubWindow:
         self.window.connect("delete-event", self._on_delete)
         self.window.connect("destroy", self._on_destroy)
         icon_path = config.ASSETS_DIR / "icon.png"
+        if not icon_path.is_file():
+            icon_path = config.ASSETS_DIR / "icon.svg"
         if icon_path.is_file():
             try:
+                Gtk.Window.set_default_icon_from_file(str(icon_path))
                 self.window.set_icon_from_file(str(icon_path))
             except GLib.Error as exc:  # pragma: no cover - cosmetic
                 logger.debug("Icône indisponible : %s", exc)

@@ -27,6 +27,7 @@ ALLOWED_METHODS = {
     "rice.plan",
     "rice.apply",
     "rice.restore",
+    "rice.remove",
     "settings.update",
     "external.open",
     "folder.open",
@@ -199,6 +200,14 @@ class Api:
         self.emit("state.updated", {"state": state})
         return {"result": result, "state": state}
 
+    def _remove(self, params: dict[str, Any]) -> dict[str, Any]:
+        rice_id = params.get("id")
+        if not isinstance(rice_id, str) or not ID_RE.match(rice_id):
+            raise ApiError("Identifiant de rice invalide.")
+        state = self.manager.remove(rice_id)
+        self.emit("state.updated", {"state": state})
+        return {"state": state}
+
     def _settings_update(self, params: dict[str, Any]) -> dict[str, Any]:
         raw_source = params.get("source")
         if not isinstance(raw_source, str):
@@ -296,6 +305,7 @@ class Api:
             "rice.plan": self._plan,
             "rice.apply": self._apply,
             "rice.restore": self._restore,
+            "rice.remove": self._remove,
             "settings.update": self._settings_update,
             "external.open": self._external_open,
             "folder.open": self._folder_open,

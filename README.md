@@ -11,7 +11,7 @@
 - **Download**: fetches the dotfiles hosted in `RiceHub-Data` (a partial Git clone limited to the rice's `configs/` folder) or, for legacy catalogs, from the rice's original repository (GitHub ZIP archive, or Git clone as a fallback) into a local folder. The repositories' install scripts are **never executed**.
 - **Apply**: detects the repository's configurations, shows exactly what will be copied into `$HOME`, backs up every existing file that gets replaced, then applies. Each apply can be **restored** in one click.
 - **Offline**: the last catalog is cached and remains browsable without a connection.
-- Translated interface (French, English, Spanish, Russian and German), dark/light/deep-black/purple themes, bundled free fonts.
+- Translated interface (French, English, Spanish, Russian, German, Portuguese, Italian, Chinese and Japanese), eight themes (dark, light, deep black, purple, ocean, forest, amber and nord), bundled free fonts.
 
 ---
 
@@ -50,8 +50,8 @@
 ## Version, themes and languages
 
 - **Automatic versioning**: the version lives in the `VERSION` file at the root of the application repository (`github/RiceHub/VERSION`). The Python module `ricehub` reads it on every import, and the interface displays it. Each update to the repository bumps the version by `0.1`, unless stated otherwise.
-- **Themes**: the interface offers *dark* (default), *light*, *deep black* and *purple*. The choice is saved in local storage (`ricehub-theme`) and can be selected in the *Settings* view ("Theme").
-- **Languages**: the interface is internationalized in French (default), English, Spanish, Russian and German. The language is automatically detected from `navigator.language` on first launch, then can be chosen in the *Settings* view ("Language"). Interface strings are centralized in `ui/i18n.js` (translation table by key, falling back to French).
+- **Themes**: the interface offers eight themes: *dark* (default), *light*, *deep black*, *purple*, *ocean*, *forest*, *amber* and *nord*. The choice is saved in local storage (`ricehub-theme`) and can be selected in the *Settings* view ("Theme").
+- **Languages**: the interface is internationalized in French (default), English, Spanish, Russian, German, Portuguese, Italian, Chinese and Japanese. The language is automatically detected from `navigator.language` on first launch, then can be chosen in the *Settings* view ("Language"). Interface strings are centralized in `ui/i18n.js` (translation table by key, falling back to French).
 
 ---
 

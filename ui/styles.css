@@ -76,8 +76,8 @@
   --shadow-pop: 0 28px 70px rgba(0, 0, 0, 0.55);
   --shadow-soft: 0 6px 18px rgba(0, 0, 0, 0.18);
 
-  --font-sans: 'Manrope', 'Cantarell', 'Noto Sans', 'DejaVu Sans', system-ui, sans-serif;
-  --font-serif: 'Instrument Serif', 'Georgia', 'Times New Roman', serif;
+  --font-sans: 'Manrope', 'Cantarell', 'Noto Sans', 'Noto Sans CJK SC', 'Noto Sans CJK JP', 'DejaVu Sans', system-ui, sans-serif;
+  --font-serif: 'Instrument Serif', 'Georgia', 'Times New Roman', 'Noto Serif CJK SC', 'Noto Serif CJK JP', serif;
   --font-mono: 'JetBrains Mono', 'Fira Code', 'DejaVu Sans Mono', ui-monospace, monospace;
 
   --sidebar-w: 136px;
@@ -767,6 +767,21 @@ em {
 .btn-ghost:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.07);
   color: var(--ink);
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: #231714;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22), inset 0 -1px 0 rgba(0, 0, 0, 0.08);
+}
+
+.btn-danger:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28), inset 0 -1px 0 rgba(0, 0, 0, 0.06);
+}
+
+.btn-remove:hover:not(:disabled) {
+  color: var(--danger);
 }
 
 .btn.is-busy > .icon {
@@ -4036,6 +4051,7 @@ input[type='search']::-webkit-search-cancel-button {
    Le thème « sombre » est la valeur par défaut (:root).
    -------------------------------------------------------------------------- */
 html.theme--clair {
+  color-scheme: light;
   --bg-page: #f2f1ee;
   --bg-window: #ffffff;
   --bg-sidebar: #e9e9e6;
@@ -4077,6 +4093,7 @@ html.theme--clair {
 }
 
 html.theme--noir-profond {
+  color-scheme: dark;
   --bg-page: #101010;
   --bg-window: #0d0d0d;
   --bg-sidebar: #0a0a0a;
@@ -4156,4 +4173,186 @@ html.theme--violet {
   --shadow-card: 0 12px 30px rgba(0, 0, 0, 0.45);
   --shadow-pop: 0 28px 70px rgba(0, 0, 0, 0.6);
   --shadow-soft: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+/* --------------------------------------------------------------------------
+   Thèmes supplémentaires
+   -------------------------------------------------------------------------- */
+html.theme--ocean {
+  color-scheme: dark;
+  --bg-page: #0d1b2a;
+  --bg-window: #102338;
+  --bg-sidebar: #091624;
+  --bg-hero: #0d1b2a;
+  --bg-card: #142a42;
+  --bg-panel: #1a3350;
+  --bg-panel-soft: #214064;
+  --bg-input: #102338;
+  --bg-deep: #07111d;
+
+  --ink: #e6f1fb;
+  --ink-strong: #f7fbff;
+  --ink-soft: #bfd6ea;
+  --ink-muted: #8fb0cc;
+  --ink-faint: #6b8fae;
+  --ink-dark: #0d1b2a;
+
+  --cream: #e6f1fb;
+  --cream-strong: #f7fbff;
+  --cream-deep: #bfd6ea;
+
+  --pink: #38bdf8;
+  --pink-soft: #93d9fb;
+  --pink-deep: #0ea5e9;
+
+  --green: #6ee7b7;
+  --green-deep: #34d399;
+
+  --amber: #fcd34d;
+  --danger: #fb7185;
+
+  --line: rgba(125, 200, 255, 0.12);
+  --line-strong: rgba(125, 200, 255, 0.24);
+  --line-dark: rgba(2, 8, 16, 0.45);
+
+  --shadow-card: 0 12px 30px rgba(0, 0, 0, 0.45);
+  --shadow-pop: 0 28px 70px rgba(0, 0, 0, 0.65);
+  --shadow-soft: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+html.theme--foret {
+  color-scheme: dark;
+  --bg-page: #0c1712;
+  --bg-window: #102019;
+  --bg-sidebar: #08110d;
+  --bg-hero: #0c1712;
+  --bg-card: #152a20;
+  --bg-panel: #1b3528;
+  --bg-panel-soft: #234434;
+  --bg-input: #102019;
+  --bg-deep: #050c08;
+
+  --ink: #e3f2e8;
+  --ink-strong: #f4fbf6;
+  --ink-soft: #bcd8c6;
+  --ink-muted: #8db29c;
+  --ink-faint: #6c927c;
+  --ink-dark: #0c1712;
+
+  --cream: #e3f2e8;
+  --cream-strong: #f4fbf6;
+  --cream-deep: #bcd8c6;
+
+  --pink: #7ddc8e;
+  --pink-soft: #b5efc0;
+  --pink-deep: #4fc46b;
+
+  --green: #8fe3a4;
+  --green-deep: #4fc46b;
+
+  --amber: #e7d28a;
+  --danger: #ff9d8a;
+
+  --line: rgba(140, 220, 170, 0.11);
+  --line-strong: rgba(140, 220, 170, 0.22);
+  --line-dark: rgba(0, 10, 5, 0.45);
+
+  --shadow-card: 0 12px 30px rgba(0, 0, 0, 0.42);
+  --shadow-pop: 0 28px 70px rgba(0, 0, 0, 0.62);
+  --shadow-soft: 0 6px 18px rgba(0, 0, 0, 0.32);
+}
+
+html.theme--ambre {
+  color-scheme: dark;
+  --bg-page: #1a1510;
+  --bg-window: #211a13;
+  --bg-sidebar: #140f0a;
+  --bg-hero: #1a1510;
+  --bg-card: #2a2017;
+  --bg-panel: #33271c;
+  --bg-panel-soft: #3d2f22;
+  --bg-input: #211a13;
+  --bg-deep: #0f0b07;
+
+  --ink: #f3e9da;
+  --ink-strong: #fdf6ea;
+  --ink-soft: #d9c7ae;
+  --ink-muted: #b39b7d;
+  --ink-faint: #8f775a;
+  --ink-dark: #1a1510;
+
+  --cream: #f3e9da;
+  --cream-strong: #fdf6ea;
+  --cream-deep: #d9c7ae;
+
+  --pink: #e9a23b;
+  --pink-soft: #f6cc88;
+  --pink-deep: #c9821f;
+
+  --green: #a8cf9a;
+  --green-deep: #7cb06c;
+
+  --amber: #f0c987;
+  --danger: #ff9d8a;
+
+  --line: rgba(255, 210, 150, 0.1);
+  --line-strong: rgba(255, 210, 150, 0.2);
+  --line-dark: rgba(8, 4, 0, 0.5);
+
+  --shadow-card: 0 12px 30px rgba(0, 0, 0, 0.45);
+  --shadow-pop: 0 28px 70px rgba(0, 0, 0, 0.65);
+  --shadow-soft: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+html.theme--nord {
+  color-scheme: light;
+  --bg-page: #e5e9f0;
+  --bg-window: #f5f7fa;
+  --bg-sidebar: #d8dee9;
+  --bg-hero: #f5f7fa;
+  --bg-card: #ffffff;
+  --bg-panel: #eceff4;
+  --bg-panel-soft: #dfe4ec;
+  --bg-input: #ffffff;
+  --bg-deep: #cbd2de;
+
+  --ink: #2e3440;
+  --ink-strong: #1b2029;
+  --ink-soft: #3b4252;
+  --ink-muted: #5e6a7e;
+  --ink-faint: #7b8698;
+  --ink-dark: #ffffff;
+
+  --cream: #eceff4;
+  --cream-strong: #ffffff;
+  --cream-deep: #d8dee9;
+
+  --pink: #5e81ac;
+  --pink-soft: #b8cbe3;
+  --pink-deep: #3f6390;
+
+  --green: #4f8a6b;
+  --green-deep: #3a6e53;
+
+  --amber: #9a6b1f;
+  --danger: #bf4b52;
+
+  --line: rgba(46, 52, 64, 0.12);
+  --line-strong: rgba(46, 52, 64, 0.22);
+  --line-dark: rgba(46, 52, 64, 0.12);
+
+  --shadow-card: 0 12px 30px rgba(46, 52, 64, 0.12);
+  --shadow-pop: 0 28px 70px rgba(46, 52, 64, 0.22);
+  --shadow-soft: 0 6px 18px rgba(46, 52, 64, 0.08);
+}
+
+html.theme--nord .btn-primary,
+html.theme--clair .btn-primary {
+  border-color: rgba(0, 0, 0, 0.14);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1), inset 0 -1px 0 rgba(0, 0, 0, 0.06);
+}
+
+html.theme--nord .chip:hover,
+html.theme--clair .chip:hover {
+  color: var(--ink-strong);
 }

@@ -373,6 +373,34 @@ class ApplyRestoreTests(ManagerTestCase):
                 with self.assertRaises(ManagerError):
                     manager.toggle_favorite(bad)
 
+    def test_remove_deletes_download_and_applied_state(self) -> None:
+        repo = config.downloads_dir() / "demo-rice" / "repo"
+        write(repo / ".config/hypr/hyprland.conf", "monitor=,preferred,auto,1\n")
+        manager = self.register_download(repo)
+        result = manager.apply(RICE)
+        entry_path = Path(manager.public_state()["downloads"][RICE["id"]]["path"])
+        self.assertTrue(entry_path.is_dir())
+
+        manager.remove(RICE["id"])
+
+        state = manager.public_state()
+        self.assertNotIn(RICE["id"], state["downloads"])
+        self.assertNotIn(RICE["id"], state["applied"])
+        self.assertFalse(entry_path.exists())
+        self.assertEqual(state["backups"][0]["id"], result["backupId"])
+        self.assertIn(RICE["id"], state["favorites"] + [RICE["id"]])
+        # Backup can still be restored after removal, and the applied files are cleaned up.
+        restored = manager.restore_backup(result["backupId"])
+        self.assertEqual(restored["removedCount"], 1)
+        self.assertFalse((self.home / ".config/hypr/hyprland.conf").exists())
+
+        with self.assertRaises(ManagerError):
+            manager.remove(RICE["id"])
+        with self.assertRaises(ManagerError):
+            manager.remove("../evil")
+        with self.assertRaises(ManagerError):
+            manager.remove("..")
+
     def test_download_refuses_non_repo_urls(self) -> None:
         manager = RiceManager()
         for url in ("https://catppuccin.com/", "https://i.ibb.co/x/y.png", None):

@@ -21,7 +21,7 @@ const S = {
   catalog: null,
   theme: 'sombre',
   route: { name: 'home' },
-  catalogFilter: { query: '', sort: 'recent' },
+  catalogFilter: { query: '', sort: 'recent', wms: [] },
   carouselIndex: 0,
   modal: null,
   busy: new Set(),
@@ -59,7 +59,10 @@ function currentLang() {
 
 function currentLocale() {
   const lang = currentLang();
-  return { fr: 'fr-FR', en: 'en-US', es: 'es-ES', ru: 'ru-RU', de: 'de-DE' }[lang] || 'fr-FR';
+  return {
+    fr: 'fr-FR', en: 'en-US', es: 'es-ES', ru: 'ru-RU', de: 'de-DE',
+    pt: 'pt-BR', it: 'it-IT', zh: 'zh-CN', ja: 'ja-JP',
+  }[lang] || 'fr-FR';
 }
 
 function tf(key, vars) {
@@ -397,11 +400,18 @@ function activeWm() {
   return S.route.name === 'wm' ? S.route.wm : 'all';
 }
 
+function selectedWms() {
+  if (S.route.name === 'wm') return S.route.wm ? [S.route.wm] : [];
+  const list = S.catalogFilter && Array.isArray(S.catalogFilter.wms) ? S.catalogFilter.wms : [];
+  return list.filter(Boolean);
+}
+
 function filteredCatalog() {
-  const wm = activeWm();
+  const wms = selectedWms();
+  const wmSet = new Set(wms);
   const query = normalizeText((S.catalogFilter.query || '').trim());
   let list = rices().filter((rice) => {
-    if (wm !== 'all' && rice.wm !== wm) return false;
+    if (wmSet.size > 0 && !wmSet.has(rice.wm)) return false;
     if (!query) return true;
     const haystack = normalizeText([
       rice.displayTitle, rice.title, rice.author, rice.wm, rice.description, rice.repoFullName,
@@ -684,13 +694,28 @@ function renderRefreshButtons() {
   });
 }
 
-const THEMES = ['sombre', 'clair', 'noir-profond', 'violet'];
+const THEMES = ['sombre', 'clair', 'noir-profond', 'violet', 'ocean', 'foret', 'ambre', 'nord'];
 const THEME_LABELS = {
   sombre: 'Sombre',
   clair: 'Clair',
   'noir-profond': 'Noir profond',
   violet: 'Violet',
+  ocean: 'Océan',
+  foret: 'Forêt',
+  ambre: 'Ambre',
+  nord: 'Nord',
 };
+const LANGUAGES = [
+  { code: 'fr', label: 'Français' },
+  { code: 'en', label: 'English' },
+  { code: 'es', label: 'Español' },
+  { code: 'ru', label: 'Русский' },
+  { code: 'de', label: 'Deutsch' },
+  { code: 'pt', label: 'Português' },
+  { code: 'it', label: 'Italiano' },
+  { code: 'zh', label: '中文' },
+  { code: 'ja', label: '日本語' },
+];
 
 function applyTheme(theme) {
   if (!THEMES.includes(theme)) theme = 'sombre';
@@ -727,7 +752,8 @@ function renderSidebar() {
 
   const wmHtml = groups.length
     ? groups.map((group) => {
-      const active = route.name === 'wm' && route.wm === group.wm;
+      const active = (route.name === 'wm' && route.wm === group.wm)
+        || (route.name === 'all' && selectedWms().includes(group.wm));
       return `<button class="wm-item ${active ? 'is-active' : ''}" data-action="nav-wm" data-wm="${esc(group.wm)}" title="${esc(tf('Rices {wm}', { wm: group.wm }))}" ${active ? 'aria-current="page"' : ''}>
           <span class="wm-marker" aria-hidden="true"></span>
           <span class="wm-name">${esc(group.wm)}</span>
@@ -1023,24 +1049,26 @@ function catalogToolsMarkup() {
 }
 
 function catalogView() {
-  const wm = activeWm();
   const groups = wmGroups();
   const visible = filteredCatalog();
   const total = rices().length;
   const isWm = S.route.name === 'wm';
+  const activeWms = selectedWms();
+  const activeSet = new Set(activeWms);
+  const titleWm = isWm ? activeWms[0] : '';
   const sourceRepo = (S.catalog && S.catalog.source && S.catalog.source.repo) || (S.settings && S.settings.source) || '';
-  const titleHtml = isWm
-    ? `${esc(wm)} <span class="title-count" data-catalog-count>${visible.length}</span>`
+  const titleHtml = titleWm
+    ? `${esc(titleWm)} <span class="title-count" data-catalog-count>${visible.length}</span>`
     : `${esc(t('Tous les'))} <em>${esc(t('rices'))}</em> <span class="title-count" data-catalog-count>${visible.length}</span>`;
-  const subtitle = isWm
-    ? tf('Configurations pour {wm}, téléchargeables et applicables en un clic.', { wm })
+  const subtitle = titleWm
+    ? tf('Configurations pour {wm}, téléchargeables et applicables en un clic.', { wm: titleWm })
     : `${t('Tout l’index GitHub')}${sourceRepo ? ' · ' + sourceRepo : ''} — ${plural(total, t('rice'), t('rices'))}, ${groups.length ? plural(groups.length, t('window manager'), t('window managers')) : t('aucun window manager')}.`;
 
   const chips = [
     { key: 'all', label: t('Tous'), count: total },
     ...groups.map((g) => ({ key: g.wm, label: g.wm, count: g.count })),
   ].map((chip) => {
-    const active = (chip.key === 'all' && wm === 'all') || chip.key === wm;
+    const active = chip.key === 'all' ? activeSet.size === 0 : activeSet.has(chip.key);
     return `<button class="chip ${active ? 'is-active' : ''}" data-action="set-wm" data-wm="${esc(chip.key)}" aria-pressed="${active ? 'true' : 'false'}">
         <span>${esc(chip.label)}</span><span class="chip-count">${chip.count}</span>
       </button>`;
@@ -1056,8 +1084,8 @@ function catalogView() {
 
 function catalogNoResultsMarkup() {
   const query = (S.catalogFilter.query || '').trim();
-  const wm = activeWm();
-  const where = wm !== 'all' ? tf(' dans {wm}', { wm }) : '';
+  const wms = selectedWms();
+  const where = wms.length ? tf(' dans {wm}', { wm: wms.join(', ') }) : '';
   return `<div class="empty-state empty-state--inline">
       <div class="empty-ico">${icon('search')}</div>
       <h3>${t('Aucun rice trouvé')}</h3>
@@ -1077,10 +1105,19 @@ function updateCatalogGrid() {
 }
 
 function setCatalogWm(wm) {
-  if (wm === 'all') S.route = { name: 'all' };
-  else S.route = { name: 'wm', wm };
+  if (wm === 'all') {
+    S.catalogFilter.wms = [];
+    S.route = { name: 'all' };
+  } else {
+    const selected = selectedWms().slice();
+    const index = selected.indexOf(wm);
+    if (index >= 0) selected.splice(index, 1);
+    else selected.push(wm);
+    S.catalogFilter.wms = selected;
+    S.route = { name: 'all' };
+  }
   renderSidebar();
-  renderView();
+  renderView({ preserveScroll: true });
 }
 
 function favoritesView() {
@@ -1140,6 +1177,7 @@ function downloadRowMarkup({ id, entry, rice }) {
         ${applyButton(rice, 'row')}
         <button class="btn btn-secondary btn--sm" data-action="open-folder" data-id="${esc(id)}">${icon('folder-open')} <span>${t('Ouvrir le dossier')}</span></button>
         ${backup && backup.status === 'active' ? `<button class="btn btn-ghost btn--sm" data-action="ask-restore" data-backup="${esc(backup.id)}" data-from="downloads">${icon('rotate')} <span>${t('Restaurer')}</span></button>` : ''}
+        <button class="btn btn-ghost btn--sm btn-remove" data-action="ask-remove" data-id="${esc(id)}" data-from="downloads">${icon('trash')} <span>${t('Supprimer')}</span></button>
         <button class="btn btn-ghost btn--sm" data-action="open-rice" data-id="${esc(id)}">${icon('info')} <span>${t('Détails')}</span></button>
       </div>
     </article>`;
@@ -1290,9 +1328,9 @@ function settingsView() {
               </div>
             </div>
             <div class="theme-options">
-              ${['fr', 'en', 'es', 'ru', 'de'].map((name) => {
+              ${LANGUAGES.map((lang) => {
                 const current = currentLang();
-                return `<button class="btn btn--sm ${name === current ? 'is-active' : ''}" data-action="set-lang" data-lang="${name}">${name}</button>`;
+                return `<button class="btn btn--sm ${lang.code === current ? 'is-active' : ''}" data-action="set-lang" data-lang="${lang.code}" lang="${lang.code}">${esc(lang.label)}</button>`;
               }).join('')}
             </div>
           </section>
@@ -1376,8 +1414,10 @@ function navigate(name, options = {}) {
   if (S.modal && S.modal.busy) return;
   S.modal = null;
   renderModal();
-  if (name === 'wm') S.route = { name: 'wm', wm: options.wm };
-  else S.route = { name };
+  if (name === 'wm') {
+    S.catalogFilter.wms = [];
+    S.route = { name: 'wm', wm: options.wm };
+  } else S.route = { name };
   renderSidebar();
   renderBanner();
   renderView();
@@ -1459,6 +1499,7 @@ function detailModalMarkup(rice) {
           ${applyButton(rice, 'modal')}
         </div>
         ${st.applied && st.appliedInfo && st.appliedInfo.backupId ? `<button class="btn btn-ghost btn--sm detail-restore" data-action="ask-restore" data-backup="${esc(st.appliedInfo.backupId)}" data-from="detail">${icon('rotate')} ${esc(t('Restaurer l’état précédent'))}</button>` : ''}
+        ${(st.downloaded || st.applied) ? `<button class="btn btn-ghost btn--sm detail-restore detail-remove" data-action="ask-remove" data-id="${esc(rice.id)}" data-from="detail">${icon('trash')} ${esc(t('Supprimer le rice'))}</button>` : ''}
         ${(st.downloaded || pageUrl) ? `<div class="detail-secondary">
             ${st.downloaded ? `<button class="text-link" data-action="open-folder" data-id="${esc(rice.id)}">${icon('folder-open')} ${esc(t('Ouvrir le dossier téléchargé'))}</button>` : ''}
             ${pageUrl ? `<button class="text-link" data-action="open-external" data-url="${esc(pageUrl)}">${icon('arrow-up-right')} ${esc(t('Voir sur RiceHub'))}</button>` : ''}
@@ -1609,6 +1650,7 @@ function applySuccessMarkup(modal) {
       <div class="next-step">${icon('info')}<p><strong>${t('Dernière étape :')}</strong> ${esc(t('redémarre ton gestionnaire de fenêtres ou ta session pour charger la configuration. Les polices, paquets et scripts du dépôt restent à installer manuellement si besoin.'))}</p></div>
       <div class="flow-actions">
         ${canRestore ? `<button class="btn btn-secondary btn--lg" data-action="ask-restore" data-backup="${esc(backupId)}" data-from="success" ${modal.busy ? 'disabled' : ''}>${icon('rotate')} ${esc(t('Restaurer l’état précédent'))}</button>` : ''}
+        <button class="btn btn-ghost btn--lg btn-remove" data-action="ask-remove" data-id="${esc(modal.id)}" data-from="success" ${modal.busy ? 'disabled' : ''}>${icon('trash')} ${esc(t('Supprimer le rice'))}</button>
         <button class="btn btn-primary btn--lg" data-action="modal-close">${t('Terminer')}</button>
       </div>
     </div>`;
@@ -1653,6 +1695,25 @@ function restoreSuccessMarkup(modal) {
       <p class="flow-sub">${esc(summary)}. ${esc(t('Redémarre ton gestionnaire de fenêtres ou ta session pour que les changements soient pris en compte.'))}</p>
       <div class="flow-actions">
         <button class="btn btn-primary btn--lg" data-action="modal-close">${t('Fermer')}</button>
+      </div>
+    </div>`;
+}
+
+function removeConfirmMarkup(modal) {
+  const rice = findRice(modal.id) || normalizeRice(((S.state.downloads || {})[modal.id] || {}).rice || { id: modal.id });
+  const st = riceState(modal.id);
+  const title = rice.displayTitle || modal.id;
+  return `
+    <div class="modal modal--flow modal--compact" role="dialog" aria-modal="true" aria-labelledby="remove-title">
+      <button class="modal-close" data-action="modal-close" aria-label="${esc(t('Fermer'))}" title="${esc(t('Annuler'))}" ${modal.busy ? 'disabled' : ''}>${icon('x')}</button>
+      <div class="flow-icon flow-icon--error">${icon('trash')}</div>
+      <div class="flow-kicker">${t('Suppression')}</div>
+      <h2 class="flow-title" id="remove-title">${t('Supprimer ce rice ?')}</h2>
+      <p class="flow-sub">${tf('{title} et son dossier téléchargé seront supprimés de RiceHub. Cette action est irréversible.', { title: esc(title) })}</p>
+      ${st.applied ? `<div class="inline-note inline-note--warning">${icon('alert')}<div><p>${t('Ce rice est actuellement appliqué. Ses fichiers de configuration dans ton dossier personnel ne seront pas retirés ; restaure la sauvegarde active d’abord si tu veux revenir en arrière.')}</p></div></div>` : ''}
+      <div class="flow-actions">
+        <button class="btn btn-secondary btn--lg" data-action="modal-close" ${modal.busy ? 'disabled' : ''}>${t('Annuler')}</button>
+        <button class="btn btn-danger btn--lg" data-action="remove-confirm" ${modal.busy ? 'disabled' : ''}>${modal.busy ? `<span class="spinner" aria-hidden="true"></span> ${esc(t('Suppression…'))}` : `${icon('trash')} ${esc(t('Supprimer définitivement'))}`}</button>
       </div>
     </div>`;
 }
@@ -1703,6 +1764,10 @@ function renderModal() {
       content = restoreSuccessMarkup(modal);
       sizeClass = 'modal-backdrop--flow';
       break;
+    case 'remove-confirm':
+      content = removeConfirmMarkup(modal);
+      sizeClass = 'modal-backdrop--flow';
+      break;
     default:
       S.modal = null;
       els.modalRoot.innerHTML = '';
@@ -1727,7 +1792,7 @@ function closeModal(force = false) {
   const modal = S.modal;
   if (!modal) return;
   if (!force && (modal.busy || modal.type === 'apply-loading')) return;
-  if (modal.type === 'restore-confirm' && modal.returnModal && !force) {
+  if ((modal.type === 'restore-confirm' || modal.type === 'remove-confirm') && modal.returnModal && !force) {
     S.modal = modal.returnModal;
     renderModal();
     return;
@@ -1895,6 +1960,52 @@ async function confirmRestore() {
   }
 }
 
+function askRemove(id, from) {
+  if (!id) return;
+  const rice = findRice(id);
+  if (!rice && !riceState(id).downloaded && !riceState(id).applied) {
+    toast(t('Ce rice est introuvable.'), 'error');
+    return;
+  }
+  const current = S.modal;
+  const returnModal = current && current.type !== 'remove-confirm' ? Object.assign({}, current, { busy: false }) : null;
+  S.modal = { type: 'remove-confirm', id, from: from || null, returnModal, busy: false };
+  renderModal();
+}
+
+async function confirmRemove() {
+  const modal = S.modal;
+  if (!modal || modal.type !== 'remove-confirm' || modal.busy) return;
+  const id = modal.id;
+  const rice = findRice(id);
+  modal.busy = true;
+  S.busy.add(`remove:${id}`);
+  renderModal();
+  try {
+    const res = await bridge.call('rice.remove', { id });
+    S.state = res.state || S.state;
+    S.busy.delete(`remove:${id}`);
+    S.modal = null;
+    renderSidebar();
+    renderBanner();
+    renderView({ preserveScroll: true });
+    renderModal();
+    toast(tf('{title} supprimé.', { title: rice ? rice.displayTitle : id }), 'success');
+  } catch (err) {
+    S.busy.delete(`remove:${id}`);
+    S.modal = {
+      type: 'error',
+      kicker: t('Suppression interrompue'),
+      title: t('Impossible de supprimer le rice'),
+      error: err.message,
+      id,
+    };
+    renderSidebar();
+    renderView({ preserveScroll: true });
+    renderModal();
+  }
+}
+
 async function openExternal(url) {
   if (!url) return;
   try {
@@ -1994,6 +2105,7 @@ async function submitSplashSource(form) {
 function handleAction(action, el, event) {
   switch (action) {
     case 'nav':
+      if (el.dataset.route === 'all') S.catalogFilter.wms = [];
       navigate(el.dataset.route || 'home', { wm: el.dataset.wm });
       break;
     case 'nav-wm':
@@ -2037,6 +2149,12 @@ function handleAction(action, el, event) {
       break;
     case 'restore-confirm':
       confirmRestore();
+      break;
+    case 'ask-remove':
+      askRemove(el.dataset.id, el.dataset.from);
+      break;
+    case 'remove-confirm':
+      confirmRemove();
       break;
     case 'open-external':
       openExternal(el.dataset.url);
@@ -2241,10 +2359,8 @@ function init() {
       window.__ricehubI18n.setLang(savedLang);
     } else {
       const nav = (navigator.language || 'fr-FR').toLowerCase();
-      if (nav.startsWith('en')) window.__ricehubI18n.setLang('en');
-      else if (nav.startsWith('es')) window.__ricehubI18n.setLang('es');
-      else if (nav.startsWith('ru')) window.__ricehubI18n.setLang('ru');
-      else if (nav.startsWith('de')) window.__ricehubI18n.setLang('de');
+      const base = nav.split(/[-_]/)[0];
+      if (LANGUAGES.some((lang) => lang.code === base)) window.__ricehubI18n.setLang(base);
     }
   } catch (err) { /* i18n indisponible */ }
   els.splash = document.getElementById('splash');

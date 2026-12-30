@@ -217,6 +217,21 @@ class ApiTests(unittest.TestCase):
         with self.assertRaises(ApiError):
             self.api.handle("rice.restore", {"backupId": "../evil"})
 
+    def test_remove_rice_clears_download_and_emits_state(self) -> None:
+        repo = self._seed_download()
+        self.api.handle("rice.apply", {"id": "demo-rice"})
+        result = self.api.handle("rice.remove", {"id": "demo-rice"})
+        self.assertNotIn("demo-rice", result["state"]["downloads"])
+        self.assertNotIn("demo-rice", result["state"]["applied"])
+        self.assertFalse(repo.exists())
+        self.assertEqual(self.events[-1][0], "state.updated")
+        with self.assertRaises(ApiError):
+            self.api.handle("rice.remove", {"id": "demo-rice"})
+        for bad in (None, 3, "../bad", ".."):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ApiError):
+                    self.api.handle("rice.remove", {"id": bad})
+
     def test_unknown_rice_errors(self) -> None:
         for method in ("rice.plan", "rice.apply", "rice.download"):
             with self.subTest(method=method):

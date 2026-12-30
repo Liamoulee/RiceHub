@@ -637,6 +637,40 @@ class RiceManager:
             self._save()
             return self.public_state()
 
+    def remove(self, rice_id: str) -> dict[str, Any]:
+        """Delete a locally downloaded rice and forget its applied state.
+
+        The downloaded folder is removed from RiceHub's data directory. Backups
+        created by previous applies are kept so the user can still restore them.
+        """
+        if not isinstance(rice_id, str) or not ID_RE.match(rice_id) or rice_id in (".", ".."):
+            raise ManagerError("Identifiant de rice invalide.")
+        downloads_root = config.downloads_dir().resolve()
+        with self._lock:
+            had_download = rice_id in self._state["downloads"]
+            had_applied = rice_id in self._state["applied"]
+            if not had_download and not had_applied:
+                raise ManagerError("Ce rice n'est pas installé localement.")
+            self._state["downloads"].pop(rice_id, None)
+            self._state["applied"].pop(rice_id, None)
+            self._save()
+
+        for candidate in (config.downloads_dir() / rice_id,):
+            try:
+                resolved = candidate.resolve()
+            except OSError:
+                continue
+            if resolved == downloads_root or not resolved.is_relative_to(downloads_root):
+                continue
+            if resolved.is_dir() and not resolved.is_symlink():
+                shutil.rmtree(resolved, ignore_errors=True)
+            elif resolved.exists() or resolved.is_symlink():
+                try:
+                    resolved.unlink()
+                except OSError:
+                    pass
+        return self.public_state()
+
     # -- snapshots -------------------------------------------------------------
     @staticmethod
     def snapshot(rice: dict[str, Any]) -> dict[str, Any]:
