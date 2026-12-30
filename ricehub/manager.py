@@ -91,7 +91,7 @@ KNOWN_CONFIG_FILES = {
 HOME_DOTFILES_ALLOWED = {
     ".bashrc", ".bash_profile", ".bash_login", ".bash_logout", ".profile",
     ".zshrc", ".zprofile", ".zshenv", ".zlogin", ".zlogout", ".inputrc",
-    ".Xresources", ".Xdefaults", ".xinitrc", ".xprofile", ".gtkrc-2.0",
+    ".Xresources", ".Xresources.d", ".Xdefaults", ".xinitrc", ".xprofile", ".gtkrc-2.0",
     ".gitconfig", ".gitignore_global", ".tmux.conf", ".vimrc", ".gvimrc",
     ".ideavimrc", ".p10k.zsh", ".oh-my-zsh", ".local", ".icons", ".themes",
     ".fonts", ".npmrc", ".editorconfig", ".wgetrc", ".curlrc",
@@ -372,7 +372,7 @@ def build_plan(repo_root: Path, rice_id: str) -> dict[str, Any]:
             continue
         rel = child.name.lstrip("/")
         if child.name in (".bashrc", ".zshrc", ".profile", ".gitconfig", ".vimrc", ".tmux.conf",
-                          ".bash_profile", ".zprofile", ".zshenv", ".inputrc", ".Xresources",
+                          ".bash_profile", ".zprofile", ".zshenv", ".inputrc", ".Xresources", ".Xresources.d",
                           ".Xdefaults", ".xinitrc", ".xprofile", ".gtkrc-2.0", ".ideavimrc",
                           ".p10k.zsh", ".npmrc", ".editorconfig") or child.is_dir():
             mappings.append((child, rel, "dir" if child.is_dir() else "file"))

@@ -998,7 +998,7 @@ function slideTo(index) {
 }
 
 function homeView() {
-  const recent = recentList(2);
+  const recent = recentList(3);
   return `
     ${heroSectionMarkup()}
     <section class="recent-section" aria-label="${esc(t('Rices les plus récents'))}">

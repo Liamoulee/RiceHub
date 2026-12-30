@@ -87,6 +87,17 @@ class BuildPlanTests(ManagerTestCase):
         self.assertTrue(any("scripts" in w for w in plan["warnings"]))
         self.assertEqual(plan["conflicts"], 0)
 
+    def test_dotconfig_with_xresources_and_local_share(self) -> None:
+        repo = self.root / "repo"
+        write(repo / ".config/bspwm/bspwmrc", "x\n")
+        write(repo / ".Xresources.d/colors", "*background: #000\n")
+        write(repo / ".local/share/backgrounds/exodia/wall.png", "png")
+        plan = build_plan(repo, "r1b")
+        self.assertEqual(
+            {i["targetRel"] for i in plan["items"]},
+            {".config/bspwm", ".Xresources.d", ".local"},
+        )
+
     def test_nested_dotfiles_folder_is_preferred(self) -> None:
         repo = self.root / "repo"
         write(repo / "dotfiles/.config/niri/config.kdl", "x\n")
